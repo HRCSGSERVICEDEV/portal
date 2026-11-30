@@ -381,9 +381,9 @@
         clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
       }
       /* ===== ตั้งค่า 2 ค่านี้หลังฝากไฟล์บน GitHub Pages =====
-         GAS_URL    = URL ของเว็บแอป Apps Script (Deploy > Web app) ที่ลงท้ายด้วย /exec
-         PORTAL_URL = URL หน้านี้บน GitHub Pages (ต้องตรงกับ PORTAL_URL/LINE_REDIRECTS ใน code.gs และ Callback URL ใน LINE Developers ทุกตัวอักษร รวม / ท้ายสุด) */
-      const GAS_URL = 'https://script.google.com/macros/s/YOUR-DEPLOYMENT-ID/exec';
+         GAS_URL    = https://script.google.com/macros/s/AKfycbwURXMXUu6qmN-uY2Ra3W_8ojNTl_5YkEttQBqqIB-d2JYCAFVgU_kEbRvNx2OYMYA/exec
+         PORTAL_URL = https://hrcsgservicedev.github.io/portal/
+      const GAS_URL = 'https://script.google.com/macros/s/AKfycbwURXMXUu6qmN-uY2Ra3W_8ojNTl_5YkEttQBqqIB-d2JYCAFVgU_kEbRvNx2OYMYA/exec';
       const PORTAL_URL = 'https://YOUR-USER.github.io/YOUR-REPO/';
       /* เรียก backend: ถ้าเปิดใน Apps Script ใช้ google.script.run · ถ้าเปิดจาก GitHub Pages ใช้ fetch POST (text/plain เพื่อไม่ต้อง preflight CORS) */
       const IN_GAS = !!(window.google && google.script && google.script.run);
