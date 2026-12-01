@@ -5,6 +5,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#17243a" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>CSG Employee Portal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -324,7 +328,6 @@
       .bn.active::before { display: none; }
       .bn.active .icon { transform: translateY(-1px) scale(1.06); }
       .bn .icon { transition: transform .2s; }
-      .bn.soon::after { content: ''; position: absolute; top: 5px; right: calc(50% - 20px); width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--orange); }
       main { padding-bottom: calc(var(--nav-h) + var(--safe-b) + 44px); }
       .toast { bottom: calc(var(--nav-h) + var(--safe-b) + 30px); border-radius: 16px; }
 
@@ -447,6 +450,7 @@
       <p class="me-sub" id="sbSite">-</p>
       <a class="me-link admin-only" id="adminLink" href="#" target="_top" hidden>ไปหน้าแอดมิน</a>
       <button class="btn" id="lineLinkBtn" style="margin-bottom:8px">ผูกบัญชี LINE</button>
+      <button class="btn" id="pushBtn" hidden style="margin-bottom:8px">เปิดการแจ้งเตือนแบบพุช</button>
       <button class="btn" id="chgPwLink" style="margin-bottom:8px">เปลี่ยนรหัสผ่าน</button>
       <button class="btn danger" id="logoutBtn">ออกจากระบบ</button>
     </div>
@@ -543,6 +547,7 @@
       const pad2 = (n) => ('0' + n).slice(-2);
       const nowPeriod = () => { const d = new Date(); return d.getFullYear() + 543 + '-' + pad2(d.getMonth() + 1); };
       const plabel = (p) => TH_M[+p.slice(5) - 1] + ' ' + p.slice(0, 4);
+      const prevPeriod = () => { const d = new Date(); let y = d.getFullYear() + 543, m = d.getMonth(); if (m < 1) { m = 12; y--; } return y + '-' + pad2(m); };
       const pshort = (p) => TH_S[+p.slice(5) - 1];
       const PAGE_TITLES = {overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน'};
       const MONTH_PAGES = ['overview', 'payslip', 'advance'];
@@ -647,7 +652,7 @@
 
       /* ---------- auth ---------- */
       function toLogin() {
-        S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; seenMem = null; clearSess(); clearInterval(notifyTimer);
+        S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -692,7 +697,7 @@
 
       async function enter() {
         $('loginWrap').hidden = true; saveSess();
-        S.period = nowPeriod();
+        S.period = prevPeriod();   /* ข้อมูลเป็นข้อมูลย้อนหลัง 1 เดือน → เริ่มที่เดือนที่แล้วเสมอ */
         $('pageSub').textContent = 'กำลังโหลดข้อมูล...';
         try { S.data = await run('myData', S.token); }
         catch (err) { showToast(msg(err)); S.data = {profile: {id: '', name: S.name, site: '', position: ''}, slips: []}; }
@@ -703,7 +708,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); loadNotify(); startNotifyPoll(); go('overview');
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); loadNotify(); startNotifyPoll(); go('overview');
       }
 
       /* ---------- months ---------- */
@@ -876,7 +881,7 @@
         const out = []; let y = +w[0].period.slice(0, 4), m = +w[0].period.slice(5); const cur = nowPeriod();
         while (y + '-' + pad2(m) <= cur) { out.push(y + '-' + pad2(m)); m++; if (m > 12) { m = 1; y++; } }
         const total = w.reduce((a, x) => a + x.days, 0), num = (n) => (Math.round(n * 100) / 100).toLocaleString('th-TH');
-        box.innerHTML = '<section class="grid2"><article class="mini"><div class="mini-ic green"><svg class="icon"><use href="#i-clock"></use></svg></div><p class="mini-t">วันทำงานรวม</p><p class="mini-v">' + num(total) + ' วัน</p><p class="mini-n">ตั้งแต่ ' + plabel(w[0].period) + '</p></article>' +
+        box.innerHTML = '<section class="grid2">' +
           '<article class="mini"><div class="mini-ic blue"><svg class="icon"><use href="#i-calendar"></use></svg></div><p class="mini-t">เฉลี่ยต่อเดือน</p><p class="mini-v">' + num(total / w.length) + ' วัน</p><p class="mini-n">จาก ' + w.length + ' เดือนที่มีข้อมูล</p></article></section>' +
           '<article class="card panel"><h2>วันทำงานรายเดือน</h2><p class="panel-sub">นับจากจำนวนวันในสลิปเงินเดือนของแต่ละงวด</p><div class="list">' +
           out.reverse().map((p) => { const x = by[p]; return '<div class="li"><div class="li-l"><b>' + plabel(p) + '</b><small>' + (x ? 'ปกติ ' + num(x.normal) + ' · DAY OFF ' + num(x.off) : 'ยังไม่มีข้อมูล') + '</small></div><div class="li-r">' + (x ? num(x.days) + ' วัน' : '<span class="pending" style="font-size:13px">รออัพเดท</span>') + '</div></div>'; }).join('') + '</div></article>';
@@ -956,7 +961,7 @@
         const d = Math.floor(h / 24); if (d < 7) return d + ' วันที่แล้ว';
         const x = new Date(t); return thDate(x.getFullYear() + '-' + pad2(x.getMonth() + 1) + '-' + pad2(x.getDate()));
       }
-      function localNotifs() { const p = nowPeriod(); return slipsOf(p).length ? [{id: 'slip-' + p, type: 'slip', period: p, title: 'สลิปเงินเดือนพร้อมแล้ว', body: 'สลิปประจำ' + plabel(p) + ' พร้อมให้ดูแล้ว', at: new Date().toISOString()}] : []; }
+      function localNotifs() { const p = prevPeriod(); return slipsOf(p).length ? [{id: 'slip-' + p, type: 'slip', period: p, title: 'สลิปเงินเดือนพร้อมแล้ว', body: 'สลิปประจำ' + plabel(p) + ' พร้อมให้ดูแล้ว', at: new Date().toISOString()}] : []; }
       function unreadCount() { const seen = getSeen(); return (S.notifs || []).filter((n) => !seen[n.id]).length; }
       function renderBadge() {
         const un = unreadCount(), dot = $('noticeDot'), wasHidden = dot.hidden;
@@ -994,6 +999,53 @@
       $('meButton').addEventListener('click', (e) => { e.stopPropagation(); const o = $('mePop').classList.contains('open'); closePops(); if (!o) $('mePop').classList.add('open'); });
       document.addEventListener('click', (e) => { if (!$('notification').contains(e.target) && !$('mePop').contains(e.target)) closePops(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+
+      /* ---------- Web Push (OneSignal) — ตั้งค่า App ID ฝั่งเซิร์ฟเวอร์ (Script Properties) แล้วระบบจะส่งมาให้เอง ---------- */
+      const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      const pushSupported = () => !IN_GAS && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      let OS = null, osLoading = false;
+      function initPush() {
+        const appId = S.extra && S.extra.pushAppId, uid = S.data && S.data.profile && S.data.profile.id;
+        if (!appId || !uid || IN_GAS) return;
+        $('pushBtn').hidden = false;
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        if (!osLoading) {
+          osLoading = true;
+          const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
+          OneSignalDeferred.push(async (o) => {
+            try {
+              await o.init({appId, serviceWorkerPath: 'OneSignalSDKWorker.js', serviceWorkerParam: {scope: location.pathname.replace(/[^/]*$/, '')}});
+              OS = o; o.User.PushSubscription.addEventListener('change', refreshPushBtn);
+            } catch (e) {}
+          });
+        }
+        OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} refreshPushBtn(); setTimeout(offerPush, 1500); });
+      }
+      function pushLogout() { try { if (OS) OneSignalDeferred.push(async (o) => { try { await o.logout(); } catch (e) {} }); } catch (e) {} if ($('pushBtn')) $('pushBtn').hidden = true; }
+      function pushOn() { try { return !!(OS && OS.User.PushSubscription.optedIn && Notification.permission === 'granted'); } catch (e) { return false; } }
+      function refreshPushBtn() { const b = $('pushBtn'); if (b && !b.hidden) b.textContent = pushOn() ? 'ปิดการแจ้งเตือนแบบพุช' : 'เปิดการแจ้งเตือนแบบพุช'; }
+      /* ชวนเปิดแจ้งเตือนครั้งเดียวต่ออุปกรณ์ (ต้องให้ผู้ใช้กดเองเบราว์เซอร์ถึงจะขอสิทธิ์ได้) */
+      async function offerPush() {
+        if (!OS || !pushSupported() || Notification.permission !== 'default' || (isIOS && !isStandalone())) return;
+        let seen = null; try { seen = localStorage.getItem('csg_push_offer'); } catch (e) {}
+        if (seen || S.page === 'request') return;
+        try { localStorage.setItem('csg_push_offer', '1'); } catch (e) {}
+        if (await modal({kind: 'info', title: 'เปิดการแจ้งเตือน?', html: '<p class="center">รับแจ้งเตือนทันทีเมื่อสลิปเงินเดือนพร้อม หรือมีประกาศใหม่ แม้ไม่ได้เปิดเว็บอยู่</p>',
+          actions: [{label: 'ไว้ทีหลัง', value: false}, {label: 'เปิดแจ้งเตือน', value: true, primary: true}]})) $('pushBtn').click();
+      }
+      $('pushBtn').addEventListener('click', async () => {
+        closePops();
+        if (isIOS && !isStandalone()) return modal({kind: 'info', title: 'เพิ่มลงหน้าจอโฮมก่อน', html: '<p>iPhone/iPad ต้องเพิ่มเว็บนี้ลงหน้าจอโฮมก่อน จึงจะรับแจ้งเตือนได้</p><p>1. กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศร) ใน Safari<br>2. เลือก “เพิ่มไปยังหน้าจอโฮม”<br>3. เปิดจากไอคอนบนหน้าจอโฮม แล้วกดเปิดการแจ้งเตือนอีกครั้ง</p>'});
+        if (!pushSupported()) return showToast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนแบบพุช');
+        if (!OS) return showToast('กำลังเตรียมระบบแจ้งเตือน ลองใหม่อีกครั้งในสักครู่');
+        if (Notification.permission === 'denied') return modal({kind: 'warn', title: 'การแจ้งเตือนถูกบล็อก', html: '<p class="center">กรุณาอนุญาตการแจ้งเตือนของเว็บนี้ในการตั้งค่าเบราว์เซอร์หรือเครื่อง แล้วลองใหม่</p>'});
+        try {
+          if (pushOn()) { if (await ask('ปิดการแจ้งเตือนพุช', '<p class="center">จะไม่ได้รับแจ้งเตือนเมื่อไม่ได้เปิดเว็บ ต้องการปิดใช่หรือไม่?</p>', 'ปิดแจ้งเตือน', {kind: 'warn', danger: true})) { await OS.User.PushSubscription.optOut(); showToast('ปิดการแจ้งเตือนพุชแล้ว'); } }
+          else { await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await OS.User.PushSubscription.optIn(); showToast('เปิดการแจ้งเตือนพุชแล้ว'); } else showToast('ยังไม่ได้รับอนุญาตให้แจ้งเตือน'); }
+        } catch (e) { showToast('เปิดการแจ้งเตือนไม่สำเร็จ'); }
+        refreshPushBtn();
+      });
 
       /* ---------- LINE Login (OAuth 2.0: LINE พากลับมาที่หน้านี้พร้อม ?code=...&state=...) ---------- */
       const LINE_CHANNEL_ID = '2012760087';
