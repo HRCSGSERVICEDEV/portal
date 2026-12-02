@@ -1095,7 +1095,7 @@
           const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; sc.onerror = () => { osErr = 'โหลด OneSignal SDK ไม่ได้ (อาจถูกบล็อกโดยเครือข่าย/โปรแกรมบล็อกโฆษณา)'; }; document.head.appendChild(sc);
           OneSignalDeferred.push(async (o) => {
             try {
-              await o.init({appId, serviceWorkerPath: 'OneSignalSDKWorker.js', serviceWorkerParam: {scope: location.pathname.replace(/[^/]*$/, '')}});
+              await o.init({appId, serviceWorkerPath: location.pathname.replace(/[^/]*$/, '') + 'OneSignalSDKWorker.js', serviceWorkerParam: {scope: location.pathname.replace(/[^/]*$/, '')}});
               OS = o; o.User.PushSubscription.addEventListener('change', refreshPushBtn);
             } catch (e) { osErr = String((e && e.message) || e); try { console.error('OneSignal init failed:', e); } catch (x) {} }
           });
