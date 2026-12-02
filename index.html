@@ -460,6 +460,7 @@
       <p class="me-sub" id="sbSite">-</p>
       <a class="me-link admin-only" id="adminLink" href="#" target="_top" hidden>ไปหน้าแอดมิน</a>
       <button class="btn" id="lineLinkBtn" style="margin-bottom:8px">ผูกบัญชี LINE</button>
+      <button class="btn" id="installBtn" hidden style="margin-bottom:8px">ติดตั้งแอปลงเครื่อง</button>
       <button class="btn" id="pushBtn" hidden style="margin-bottom:8px">เปิดการแจ้งเตือนแบบพุช</button>
       <button class="btn" id="devBtn" style="margin-bottom:8px">จัดการอุปกรณ์</button>
       <button class="btn" id="chgPwLink" style="margin-bottom:8px">เปลี่ยนรหัสผ่าน</button>
@@ -755,7 +756,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); loadNotify(); loadSec(); startNotifyPoll(); go('overview');
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview');
       }
 
       /* ---------- months ---------- */
@@ -1064,7 +1065,7 @@
       /* แจ้งเตือนความปลอดภัย (อุปกรณ์ใหม่) มาจาก myDevices — รวมเข้ากับรายการกระดิ่ง ไม่ดึงซ้ำทุกรอบโพลล์ */
       const withSec = (l) => { const ids = {}; (l || []).forEach((n) => (ids[n.id] = 1)); return (S.sec || []).filter((n) => !ids[n.id]).concat(l || []); };
       function loadSec() { run('myDevices', S.token).then((r) => { S.sec = (r && r.alerts) || []; if (S.token) { S.notifs = withSec(S.notifs); renderNotify(); } }).catch(() => {}); }
-      function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 120000); }
+      function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 30000); }
       document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) loadNotify(); });
       $('notifyBody').addEventListener('click', (e) => {
         const b = e.target.closest('.nt'); if (!b) return; const n = (S.notifs || [])[+b.dataset.i]; if (!n) return;
@@ -1079,6 +1080,33 @@
       $('meButton').addEventListener('click', (e) => { e.stopPropagation(); const o = $('mePop').classList.contains('open'); closePops(); if (!o) $('mePop').classList.add('open'); });
       document.addEventListener('click', (e) => { if (!$('notification').contains(e.target) && !$('mePop').contains(e.target)) closePops(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+
+      /* ---------- ติดตั้งเว็บแอป (PWA) ----------
+         Android/Chrome: กดปุ่มเดียวติดตั้งได้เลย (ผ่านเหตุการณ์ beforeinstallprompt) · iOS: เบราว์เซอร์ไม่อนุญาตให้ติดตั้งอัตโนมัติ จึงแสดงขั้นตอนให้ทำเอง
+         ชวนติดตั้งวันละครั้งเมื่อเปิดหน้าเว็บ (เฉพาะเมื่อยังไม่ได้เปิดจากไอคอนแอป) */
+      let deferredInstall = null;
+      window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; refreshInstallBtn(); });
+      window.addEventListener('appinstalled', () => { deferredInstall = null; refreshInstallBtn(); showToast('ติดตั้งแอปเรียบร้อยแล้ว'); });
+      const canInstall = () => !IN_GAS && !isStandalone() && (!!deferredInstall || isIOS);
+      function refreshInstallBtn() { const b = $('installBtn'); if (b) b.hidden = !(S.token && canInstall()); }
+      const IOS_INSTALL_HTML = '<p>1. กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศร) ที่แถบล่างของ Safari<br>2. เลือก “เพิ่มไปยังหน้าจอโฮม”<br>3. กด “เพิ่ม” แล้วเปิดจากไอคอนบนหน้าจอโฮม</p><p style="opacity:.7">ต้องใช้ Safari เท่านั้น และต้องติดตั้งก่อนจึงจะรับการแจ้งเตือนบน iPhone/iPad ได้</p>';
+      async function runInstall() {
+        if (isIOS) return modal({kind: 'info', title: 'ติดตั้งแอปบน iPhone/iPad', html: IOS_INSTALL_HTML});
+        if (!deferredInstall) return showToast('เบราว์เซอร์นี้ติดตั้งอัตโนมัติไม่ได้ ใช้เมนูเบราว์เซอร์ > ติดตั้งแอป / เพิ่มลงหน้าจอหลัก');
+        const d = deferredInstall; deferredInstall = null; refreshInstallBtn();
+        try { d.prompt(); await d.userChoice; } catch (e) {}
+      }
+      async function offerInstall() {
+        if (!canInstall()) return;
+        const day = new Date().toLocaleDateString('en-CA'); let last = null; try { last = localStorage.getItem('csg_install_day'); } catch (e) {}
+        if (last === day) return;
+        try { localStorage.setItem('csg_install_day', day); } catch (e) {}
+        const ok = await modal({kind: 'info', title: 'ติดตั้งแอปลงเครื่อง?', html: '<p class="center">เปิดใช้งานได้เร็วขึ้นจากไอคอนบนหน้าจอ และรับการแจ้งเตือนได้</p>' + (isIOS ? IOS_INSTALL_HTML : ''),
+          actions: [{label: 'ไว้ทีหลัง', value: false}, {label: isIOS ? 'รับทราบ' : 'ติดตั้งเลย', value: true, primary: true}]});
+        if (ok && !isIOS) await runInstall();
+      }
+      async function offerFlow() { await offerInstall(); await offerPush(); }   /* ชวนติดตั้งก่อน แล้วค่อยชวนเปิดแจ้งเตือน (กันหน้าต่างซ้อนกัน) */
+      $('installBtn').addEventListener('click', () => { closePops(); runInstall(); });
 
       /* ---------- Web Push (OneSignal) — ตั้งค่า App ID ฝั่งเซิร์ฟเวอร์ (Script Properties) แล้วระบบจะส่งมาให้เอง ---------- */
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1097,10 +1125,12 @@
             try {
               await o.init({appId, serviceWorkerPath: location.pathname.replace(/[^/]*$/, '') + 'OneSignalSDKWorker.js', serviceWorkerParam: {scope: location.pathname.replace(/[^/]*$/, '')}});
               OS = o; o.User.PushSubscription.addEventListener('change', refreshPushBtn);
+              /* มีพุชเข้ามาตอนเปิดเว็บอยู่ → รีเฟรชกระดิ่งทันที */
+              try { o.Notifications.addEventListener('foregroundWillDisplay', () => { setTimeout(() => { if (S.token) loadNotify(); }, 1500); }); } catch (x) {}
             } catch (e) { osErr = String((e && e.message) || e); try { console.error('OneSignal init failed:', e); } catch (x) {} }
           });
         }
-        OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} try { if (OS && pushSupported() && Notification.permission === 'granted' && !OS.User.PushSubscription.optedIn && !pushOffFlag()) await OS.User.PushSubscription.optIn(); } catch (e) {} refreshPushBtn(); setTimeout(offerPush, 1500); });
+        OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} try { if (OS && pushSupported() && Notification.permission === 'granted' && !OS.User.PushSubscription.optedIn && !pushOffFlag()) await OS.User.PushSubscription.optIn(); } catch (e) {} refreshPushBtn(); setTimeout(offerFlow, 1500); });
       }
       /* เปิดเป็นค่าเริ่มต้น: จะไม่เปิดให้ใหม่ก็ต่อเมื่อผู้ใช้กดปิดเองบนอุปกรณ์นี้ */
       const pushOffFlag = () => { try { return localStorage.getItem('csg_push_off') === '1'; } catch (e) { return false; } };
