@@ -370,6 +370,16 @@
       .copy-btn:active { transform: scale(.96); }
       .copy-btn .icon { width: 16px; height: 16px; }
       .copy-btn.copied { background: #16a34a; }
+      /* ---------- จัดการอุปกรณ์ ---------- */
+      .nt-ic.t-security { background: #fdecea; color: #c2410c; }
+      .dev-list { margin-top: 12px; }
+      .dev { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+      .dev:first-child { border-top: 0; }
+      .dev-i { min-width: 0; }
+      .dev-i b { display: inline-block; max-width: 100%; word-break: break-word; font-size: 15px; }
+      .dev-i small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; }
+      .dev-tag { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 700; vertical-align: 1px; }
+      .btn.dev-out { width: auto; min-height: 38px; flex: none; padding: 6px 14px; }
     </style>
   </head>
   <body>
@@ -451,6 +461,7 @@
       <a class="me-link admin-only" id="adminLink" href="#" target="_top" hidden>ไปหน้าแอดมิน</a>
       <button class="btn" id="lineLinkBtn" style="margin-bottom:8px">ผูกบัญชี LINE</button>
       <button class="btn" id="pushBtn" hidden style="margin-bottom:8px">เปิดการแจ้งเตือนแบบพุช</button>
+      <button class="btn" id="devBtn" style="margin-bottom:8px">จัดการอุปกรณ์</button>
       <button class="btn" id="chgPwLink" style="margin-bottom:8px">เปลี่ยนรหัสผ่าน</button>
       <button class="btn danger" id="logoutBtn">ออกจากระบบ</button>
     </div>
@@ -498,11 +509,13 @@
       <div class="view" id="view-time" hidden><div id="timeBox"></div></div>
       <!-- ===== ข้อมูลของฉัน ===== -->
       <div class="view" id="view-docs" hidden><div id="docsBox"></div></div>
+      <!-- ===== จัดการอุปกรณ์ ===== -->
+      <div class="view" id="view-devices" hidden><div id="devBox"></div></div>
       <!-- ===== เปลี่ยนรหัสผ่าน ===== -->
       <div class="view" id="view-password" hidden>
         <article class="card panel">
           <h2>เปลี่ยนรหัสผ่าน</h2>
-          <p class="panel-sub">ยืนยันตัวตนด้วยรหัสพนักงานและรหัสผ่านเดิม · หากจำรหัสผ่านเดิมไม่ได้ ให้ติดต่อแอดมินเพื่อรีเซ็ตรหัส</p>
+          <p class="panel-sub">ยืนยันตัวตนด้วยรหัสพนักงานและรหัสผ่านเดิม · เมื่อเปลี่ยนแล้ว อุปกรณ์อื่นทั้งหมดจะถูกออกจากระบบ · หากจำรหัสผ่านเดิมไม่ได้ ให้ติดต่อแอดมินเพื่อรีเซ็ตรหัส</p>
           <form id="chgForm" style="margin-top:14px">
             <label class="field"><span>รหัสพนักงาน (ยืนยัน)</span><input id="cpId" autocomplete="off" autocapitalize="characters" required /></label>
             <label class="field"><span>รหัสผ่านเดิม</span><input id="cpOld" type="password" autocomplete="current-password" required /></label>
@@ -549,10 +562,10 @@
       const plabel = (p) => TH_M[+p.slice(5) - 1] + ' ' + p.slice(0, 4);
       const prevPeriod = () => { const d = new Date(); let y = d.getFullYear() + 543, m = d.getMonth(); if (m < 1) { m = 12; y--; } return y + '-' + pad2(m); };
       const pshort = (p) => TH_S[+p.slice(5) - 1];
-      const PAGE_TITLES = {overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน'};
+      const PAGE_TITLES = {overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน', devices:'จัดการอุปกรณ์'};
       const MONTH_PAGES = ['overview', 'payslip', 'advance'];
 
-      const S = {token: '', role: '', name: '', data: null, extra: null, period: nowPeriod(), page: 'overview'};
+      const S = {token: '', role: '', name: '', data: null, extra: null, sec: [], period: nowPeriod(), page: 'overview'};
       let toastTimer;
 
       function showToast(m) {
@@ -571,7 +584,7 @@
         if (IN_GAS) {
           return new Promise((ok, no) => google.script.run
             .withSuccessHandler(ok)
-            .withFailureHandler((e) => { if (isExpired(e.message)) toLogin(); no(e); })[fn](...args));
+            .withFailureHandler((e) => { if (isExpired(e.message)) toLogin(e.message); no(e); })[fn](...args));
         }
         if (/YOUR-DEPLOYMENT-ID/.test(GAS_URL)) throw new Error('ยังไม่ได้ตั้งค่า GAS_URL ในไฟล์ portal.html');
         const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 120000);
@@ -582,7 +595,7 @@
         } catch (e) {
           throw new Error(e && e.name === 'AbortError' ? 'ระบบตอบกลับช้า กรุณาลองใหม่' : 'เชื่อมต่อระบบไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
         } finally { clearTimeout(timer); }
-        if (!j || !j.ok) { const m = (j && j.error) || 'เกิดข้อผิดพลาด'; if (isExpired(m)) toLogin(); throw new Error(m); }
+        if (!j || !j.ok) { const m = (j && j.error) || 'เกิดข้อผิดพลาด'; if (isExpired(m)) toLogin(m); throw new Error(m); }
         return j.result;
       }
       /* Remember Login: เก็บ credential ของอุปกรณ์นี้ใน localStorage
@@ -609,6 +622,21 @@
         try { sessionStorage.removeItem(SKEY); } catch (e) {}
       }
       function msg(e) { return String((e && e.message) || e).replace(/^Error:\s*/, ''); }
+      /* ระบุอุปกรณ์: device id สุ่มเก็บใน localStorage ของ browser profile นี้ (อยู่หลัง logout เพื่อให้รู้ว่าเป็นเครื่องเดิม) + ชื่อที่อ่านง่ายจาก User-Agent */
+      const DKEY = 'csg_did'; let didMem = '';
+      function newDid() { const a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.from(a, (x) => ('0' + x.toString(16)).slice(-2)).join(''); }
+      function deviceId() {
+        try { let v = localStorage.getItem(DKEY); if (!/^[0-9a-f]{32}$/.test(v || '')) { v = newDid(); localStorage.setItem(DKEY, v); } return v; } catch (e) {}
+        return didMem || (didMem = newDid());
+      }
+      function deviceLabel() {
+        const ua = navigator.userAgent || '';
+        const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPod/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad' : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS X/i.test(ua) ? (navigator.maxTouchPoints > 1 ? 'iPad' : 'Mac') : /CrOS|Linux/i.test(ua) ? 'Linux' : '';
+        const br = /Line\//i.test(ua) ? 'LINE' : /Edg\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'เบราว์เซอร์';
+        return br + (os ? ' · ' + os : '') + (isStandalone() ? ' (แอป)' : '');
+      }
+      const devInfo = () => ({id: deviceId(), label: deviceLabel()});
+      function fmtDt(iso) { const x = new Date(iso); return isNaN(x) ? '' : x.getDate() + ' ' + TH_S[x.getMonth()] + ' ' + (x.getFullYear() + 543) + ' ' + pad2(x.getHours()) + ':' + pad2(x.getMinutes()); }
 
 
       /* ---------- dialog / copy ---------- */
@@ -670,13 +698,13 @@
       }
 
       /* ---------- auth ---------- */
-      function toLogin() {
-        S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+      function toLogin(reason) {
+        S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
         $('loginWrap').hidden = false; $('loginForm').hidden = false; $('pwForm').hidden = true;
-        $('loginPw').value = '';
+        $('loginPw').value = ''; $('loginErr').textContent = reason || '';
       }
       /* เปลี่ยนรหัสผ่านเอง (ล็อกอินอยู่): รหัสพนักงาน + รหัสผ่านเดิม */
       $('chgPwLink').addEventListener('click', () => { go('password'); });
@@ -686,14 +714,14 @@
         $('cpBtn').disabled = true;
         try {
           const r = await run('changePassword', S.token, $('cpOld').value, $('cpNew').value, $('cpId').value);
-          S.token = r.token; saveSess(); $('chgForm').reset(); showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+          S.token = r.token; saveSess(); $('chgForm').reset(); showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว · อุปกรณ์อื่นทั้งหมดถูกออกจากระบบ');
         } catch (err) { $('cpErr').textContent = msg(err); }
         $('cpBtn').disabled = false;
       });
       $('loginForm').addEventListener('submit', async (e) => {
         e.preventDefault(); $('loginErr').textContent = ''; $('loginBtn').disabled = true;
         try {
-          const r = await run('login', $('loginId').value, $('loginPw').value);
+          const r = await run('login', $('loginId').value, $('loginPw').value, false, devInfo());
           S.token = r.token; S.role = r.role; S.name = r.name;
           if (!r.must_change) saveSess();
           if (r.must_change) { $('pwOld').value = $('loginPw').value; $('loginForm').hidden = true; $('pwForm').hidden = false; }
@@ -727,7 +755,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); loadNotify(); startNotifyPoll(); go('overview');
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); loadNotify(); loadSec(); startNotifyPoll(); go('overview');
       }
 
       /* ---------- months ---------- */
@@ -774,6 +802,7 @@
         window.scrollTo(0, 0);
         if (page === 'request') loadRequest();
         if (page === 'docs') loadDocs();
+        if (page === 'devices') loadDevices();
       }
       document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
 
@@ -966,9 +995,37 @@
         }));
       }
 
+      /* ---------- จัดการอุปกรณ์ ---------- */
+      $('devBtn').addEventListener('click', () => go('devices'));
+      function renderDevices(r) {
+        const list = r.devices || [];
+        $('devBox').innerHTML =
+          '<article class="card panel"><h2>นโยบายการเข้าใช้งาน</h2><p class="panel-sub">ล็อกอินพร้อมกันได้สูงสุด ' + r.max + ' เครื่อง (ครบแล้ว เครื่องที่ไม่ได้ใช้งานนานที่สุดจะถูกออกจากระบบ) · จดจำการเข้าสู่ระบบ ' + r.days + ' วัน · เมื่อเปลี่ยนรหัสผ่านทุกเครื่องจะถูกออกจากระบบ · แจ้งเตือนเมื่อพบอุปกรณ์ใหม่</p></article>' +
+          '<article class="card panel"><h2>อุปกรณ์ที่ล็อกอินอยู่ (' + list.length + '/' + r.max + ')</h2><div class="dev-list">' +
+          (list.length ? list.map((d) => '<div class="dev"><div class="dev-i"><b>' + esc(d.label) + '</b>' + (d.current ? '<span class="dev-tag">เครื่องนี้</span>' : '') +
+            '<small>ใช้งานล่าสุด ' + esc(fmtDt(d.seen)) + '</small><small>เข้าสู่ระบบ ' + esc(fmtDt(d.created)) + ' · หมดอายุ ' + esc(fmtDt(d.expires)) + '</small></div>' +
+            (d.current ? '' : '<button class="btn danger dev-out" data-dev="' + esc(d.id) + '">ออกจากระบบ</button>') + '</div>').join('')
+           : '<div class="empty"><b>ไม่พบอุปกรณ์</b></div>') +
+          '</div><p class="panel-sub" style="margin-top:12px">อุปกรณ์ = เบราว์เซอร์/โปรไฟล์ที่ล็อกอิน (เช่น Chrome กับเบราว์เซอร์ในแอป LINE นับเป็นคนละเครื่อง) · หากไม่รู้จักอุปกรณ์ใด ให้ออกจากระบบแล้วเปลี่ยนรหัสผ่าน</p></article>';
+      }
+      async function loadDevices() {
+        $('devBox').innerHTML = '<div class="loading">กำลังโหลด...</div>';
+        try {
+          const r = await run('myDevices', S.token); S.sec = r.alerts || []; if (S.page === 'devices') renderDevices(r);
+          S.notifs = withSec(S.notifs); renderNotify();
+        } catch (err) { if (S.token) $('devBox').innerHTML = '<div class="empty"><b>โหลดข้อมูลไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div>'; }
+      }
+      $('devBox').addEventListener('click', async (e) => {
+        const b = e.target.closest('.dev-out'); if (!b) return;
+        if (!(await ask('ออกจากระบบอุปกรณ์นี้', '<p class="center">อุปกรณ์นั้นจะถูกออกจากระบบทันที และต้องกรอกรหัสผ่านใหม่เพื่อเข้าใช้งาน</p>', 'ออกจากระบบ', {kind: 'warn', danger: true}))) return;
+        b.disabled = true;
+        try { await run('revokeDevice', S.token, b.dataset.dev); showToast('ออกจากระบบอุปกรณ์นั้นแล้ว'); } catch (err) { showToast(msg(err)); }
+        loadDevices();
+      });
+
       /* ---------- notification / account ---------- */
       /* ===== ระบบแจ้งเตือน: ดึงจากเซิร์ฟเวอร์ (myNotifications) · จำสถานะ "อ่านแล้ว" ไว้ในเครื่องแยกตามรหัสพนักงาน ===== */
-      const NT_ICON = {slip: 'wallet', announce: 'megaphone', holiday: 'calendar', advance: 'cash'};
+      const NT_ICON = {slip: 'wallet', announce: 'megaphone', holiday: 'calendar', advance: 'cash', security: 'lock'};
       const seenKey = () => 'csg_seen_' + ((S.data && S.data.profile && S.data.profile.id) || 'x');
       let seenMem = null, notifyTimer = null, openUnread = {};   /* openUnread = รายการที่ยังไม่อ่านตอนเปิดกระดิ่ง (คงไฮไลต์ไว้จนกว่าจะปิด) */
       function getSeen() { if (seenMem) return seenMem; try { seenMem = JSON.parse(localStorage.getItem(seenKey()) || '{}') || {}; } catch (e) { seenMem = {}; } return seenMem; }
@@ -1002,14 +1059,18 @@
         if (!S.token) return;
         try { S.notifs = await run('myNotifications', S.token); }
         catch (err) { if (!S.notifs) S.notifs = S.data ? localNotifs() : []; }   /* backend ยังไม่อัปเดต/เชื่อมต่อไม่ได้ → ใช้แจ้งเตือนสลิปจากข้อมูลในเครื่องแทน */
-        if (S.token) renderNotify();
+        if (S.token) { S.notifs = withSec(S.notifs); renderNotify(); }
       }
+      /* แจ้งเตือนความปลอดภัย (อุปกรณ์ใหม่) มาจาก myDevices — รวมเข้ากับรายการกระดิ่ง ไม่ดึงซ้ำทุกรอบโพลล์ */
+      const withSec = (l) => { const ids = {}; (l || []).forEach((n) => (ids[n.id] = 1)); return (S.sec || []).filter((n) => !ids[n.id]).concat(l || []); };
+      function loadSec() { run('myDevices', S.token).then((r) => { S.sec = (r && r.alerts) || []; if (S.token) { S.notifs = withSec(S.notifs); renderNotify(); } }).catch(() => {}); }
       function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 120000); }
       document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) loadNotify(); });
       $('notifyBody').addEventListener('click', (e) => {
         const b = e.target.closest('.nt'); if (!b) return; const n = (S.notifs || [])[+b.dataset.i]; if (!n) return;
         if (n.type === 'slip' && n.period) { S.period = n.period; $('monthSelect').value = n.period; go('payslip'); }
         else if (n.type === 'advance') go('request');
+        else if (n.type === 'security') go('devices');
       });
       $('notificationButton').addEventListener('click', (e) => {
         e.stopPropagation(); const o = $('notification').classList.contains('open'); closePops();
@@ -1039,17 +1100,20 @@
             } catch (e) {}
           });
         }
-        OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} refreshPushBtn(); setTimeout(offerPush, 1500); });
+        OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} try { if (OS && pushSupported() && Notification.permission === 'granted' && !OS.User.PushSubscription.optedIn && !pushOffFlag()) await OS.User.PushSubscription.optIn(); } catch (e) {} refreshPushBtn(); setTimeout(offerPush, 1500); });
       }
+      /* เปิดเป็นค่าเริ่มต้น: จะไม่เปิดให้ใหม่ก็ต่อเมื่อผู้ใช้กดปิดเองบนอุปกรณ์นี้ */
+      const pushOffFlag = () => { try { return localStorage.getItem('csg_push_off') === '1'; } catch (e) { return false; } };
+      const setPushOff = (v) => { try { v ? localStorage.setItem('csg_push_off', '1') : localStorage.removeItem('csg_push_off'); } catch (e) {} };
       function pushLogout() { try { if (OS) OneSignalDeferred.push(async (o) => { try { await o.logout(); } catch (e) {} }); } catch (e) {} if ($('pushBtn')) $('pushBtn').hidden = true; }
       function pushOn() { try { return !!(OS && OS.User.PushSubscription.optedIn && Notification.permission === 'granted'); } catch (e) { return false; } }
       function refreshPushBtn() { const b = $('pushBtn'); if (b && !b.hidden) b.textContent = pushOn() ? 'ปิดการแจ้งเตือนแบบพุช' : 'เปิดการแจ้งเตือนแบบพุช'; }
       /* ชวนเปิดแจ้งเตือนครั้งเดียวต่ออุปกรณ์ (ต้องให้ผู้ใช้กดเองเบราว์เซอร์ถึงจะขอสิทธิ์ได้) */
       async function offerPush() {
         if (!OS || !pushSupported() || Notification.permission !== 'default' || (isIOS && !isStandalone())) return;
-        let seen = null; try { seen = localStorage.getItem('csg_push_offer'); } catch (e) {}
-        if (seen || S.page === 'request') return;
-        try { localStorage.setItem('csg_push_offer', '1'); } catch (e) {}
+        let seen = null; try { seen = sessionStorage.getItem('csg_push_offer'); } catch (e) {}
+        if (seen || pushOffFlag() || S.page === 'request') return;
+        try { sessionStorage.setItem('csg_push_offer', '1'); } catch (e) {}
         if (await modal({kind: 'info', title: 'เปิดการแจ้งเตือน?', html: '<p class="center">รับแจ้งเตือนทันทีเมื่อสลิปเงินเดือนพร้อม หรือมีประกาศใหม่ แม้ไม่ได้เปิดเว็บอยู่</p>',
           actions: [{label: 'ไว้ทีหลัง', value: false}, {label: 'เปิดแจ้งเตือน', value: true, primary: true}]})) $('pushBtn').click();
       }
@@ -1060,8 +1124,8 @@
         if (!OS) return showToast('กำลังเตรียมระบบแจ้งเตือน ลองใหม่อีกครั้งในสักครู่');
         if (Notification.permission === 'denied') return modal({kind: 'warn', title: 'การแจ้งเตือนถูกบล็อก', html: '<p class="center">กรุณาอนุญาตการแจ้งเตือนของเว็บนี้ในการตั้งค่าเบราว์เซอร์หรือเครื่อง แล้วลองใหม่</p>'});
         try {
-          if (pushOn()) { if (await ask('ปิดการแจ้งเตือนพุช', '<p class="center">จะไม่ได้รับแจ้งเตือนเมื่อไม่ได้เปิดเว็บ ต้องการปิดใช่หรือไม่?</p>', 'ปิดแจ้งเตือน', {kind: 'warn', danger: true})) { await OS.User.PushSubscription.optOut(); showToast('ปิดการแจ้งเตือนพุชแล้ว'); } }
-          else { await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await OS.User.PushSubscription.optIn(); showToast('เปิดการแจ้งเตือนพุชแล้ว'); } else showToast('ยังไม่ได้รับอนุญาตให้แจ้งเตือน'); }
+          if (pushOn()) { if (await ask('ปิดการแจ้งเตือนพุช', '<p class="center">จะไม่ได้รับแจ้งเตือนเมื่อไม่ได้เปิดเว็บ ต้องการปิดใช่หรือไม่?</p>', 'ปิดแจ้งเตือน', {kind: 'warn', danger: true})) { await OS.User.PushSubscription.optOut(); setPushOff(true); showToast('ปิดการแจ้งเตือนพุชแล้ว'); } }
+          else { await OS.Notifications.requestPermission(); if (Notification.permission === 'granted') { await OS.User.PushSubscription.optIn(); setPushOff(false); showToast('เปิดการแจ้งเตือนพุชแล้ว'); } else showToast('ยังไม่ได้รับอนุญาตให้แจ้งเตือน'); }
         } catch (e) { showToast('เปิดการแจ้งเตือนไม่สำเร็จ'); }
         refreshPushBtn();
       });
@@ -1109,7 +1173,7 @@
             if (S.extra) S.extra.line = true; refreshLineBtn(); showToast('ผูกบัญชี LINE แล้ว ครั้งต่อไปเข้าด้วย LINE ได้เลย');
           } else if (!hasSession) {
             $('loginWrap').hidden = false;
-            const r = await run('lineLogin', init.code, LINE_REDIRECT);
+            const r = await run('lineLogin', init.code, LINE_REDIRECT, devInfo());
             if (r.linked) { S.token = r.token; S.role = r.role; S.name = r.name; await enter(); }
             else { ssSet('csg_noauto', '1'); toLogin(); $('loginErr').textContent = 'LINE นี้ยังไม่ได้ผูกกับพนักงาน — เข้าสู่ระบบด้วยรหัสผ่านก่อน แล้วกด "ผูกบัญชี LINE" ที่เมนูโปรไฟล์'; }
           }
@@ -1127,7 +1191,7 @@
           saveSess(); // migrate legacy sessionStorage to localStorage after server validation
           await enter();
           return true;
-        } catch (err) { toLogin(); return false; }
+        } catch (err) { toLogin(isExpired(msg(err)) ? msg(err) : ''); return false; }
       }
       (async function boot() {
         const init = readLineReturn(), ok = await restore();
