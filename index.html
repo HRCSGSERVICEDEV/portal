@@ -1084,7 +1084,7 @@
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
       const pushSupported = () => !IN_GAS && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-      let OS = null, osLoading = false;
+      let OS = null, osLoading = false, osErr = '';
       function initPush() {
         const appId = S.extra && S.extra.pushAppId, uid = S.data && S.data.profile && S.data.profile.id;
         if (!appId || !uid || IN_GAS) return;
@@ -1092,12 +1092,12 @@
         window.OneSignalDeferred = window.OneSignalDeferred || [];
         if (!osLoading) {
           osLoading = true;
-          const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; document.head.appendChild(sc);
+          const sc = document.createElement('script'); sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer = true; sc.onerror = () => { osErr = 'โหลด OneSignal SDK ไม่ได้ (อาจถูกบล็อกโดยเครือข่าย/โปรแกรมบล็อกโฆษณา)'; }; document.head.appendChild(sc);
           OneSignalDeferred.push(async (o) => {
             try {
               await o.init({appId, serviceWorkerPath: 'OneSignalSDKWorker.js', serviceWorkerParam: {scope: location.pathname.replace(/[^/]*$/, '')}});
               OS = o; o.User.PushSubscription.addEventListener('change', refreshPushBtn);
-            } catch (e) {}
+            } catch (e) { osErr = String((e && e.message) || e); try { console.error('OneSignal init failed:', e); } catch (x) {} }
           });
         }
         OneSignalDeferred.push(async (o) => { try { if (OS) await o.login(uid); } catch (e) {} try { if (OS && pushSupported() && Notification.permission === 'granted' && !OS.User.PushSubscription.optedIn && !pushOffFlag()) await OS.User.PushSubscription.optIn(); } catch (e) {} refreshPushBtn(); setTimeout(offerPush, 1500); });
@@ -1121,7 +1121,7 @@
         closePops();
         if (isIOS && !isStandalone()) return modal({kind: 'info', title: 'เพิ่มลงหน้าจอโฮมก่อน', html: '<p>iPhone/iPad ต้องเพิ่มเว็บนี้ลงหน้าจอโฮมก่อน จึงจะรับแจ้งเตือนได้</p><p>1. กดปุ่มแชร์ (สี่เหลี่ยมมีลูกศร) ใน Safari<br>2. เลือก “เพิ่มไปยังหน้าจอโฮม”<br>3. เปิดจากไอคอนบนหน้าจอโฮม แล้วกดเปิดการแจ้งเตือนอีกครั้ง</p>'});
         if (!pushSupported()) return showToast('เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนแบบพุช');
-        if (!OS) return showToast('กำลังเตรียมระบบแจ้งเตือน ลองใหม่อีกครั้งในสักครู่');
+        if (!OS) return osErr ? modal({kind: 'warn', title: 'เปิดระบบแจ้งเตือนไม่ได้', html: '<p class="center">' + osErr.replace(/[<>&]/g, '') + '</p><p class="center" style="opacity:.7">แจ้งผู้ดูแลระบบพร้อมข้อความนี้</p>'}) : showToast('กำลังเตรียมระบบแจ้งเตือน ลองใหม่อีกครั้งในสักครู่');
         if (Notification.permission === 'denied') return modal({kind: 'warn', title: 'การแจ้งเตือนถูกบล็อก', html: '<p class="center">กรุณาอนุญาตการแจ้งเตือนของเว็บนี้ในการตั้งค่าเบราว์เซอร์หรือเครื่อง แล้วลองใหม่</p>'});
         try {
           if (pushOn()) { if (await ask('ปิดการแจ้งเตือนพุช', '<p class="center">จะไม่ได้รับแจ้งเตือนเมื่อไม่ได้เปิดเว็บ ต้องการปิดใช่หรือไม่?</p>', 'ปิดแจ้งเตือน', {kind: 'warn', danger: true})) { await OS.User.PushSubscription.optOut(); setPushOff(true); showToast('ปิดการแจ้งเตือนพุชแล้ว'); } }
