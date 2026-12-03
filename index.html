@@ -3,7 +3,7 @@
   <head>
     <base target="_top" />
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#17243a" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-192.png" />
@@ -34,8 +34,9 @@
         --safe-t: env(safe-area-inset-top, 0px);
       }
       * { box-sizing: border-box; }
-      html { -webkit-text-size-adjust: 100%; }
+      html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
       body {
+        touch-action: pan-x pan-y;
         margin: 0; min-width: 320px; background: var(--bg); color: var(--text);
         font-family: "Noto Sans Thai", system-ui, sans-serif; font-size: 15px; line-height: 1.5;
         -webkit-font-smoothing: antialiased;
@@ -170,6 +171,48 @@
       .holiday-card p { margin: 4px 0 0; color: #d1fae5; font-size: 14px; }
       .holiday-card .more { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.22); font-size: 13px; line-height: 1.9; }
       .holiday-card .pending { color: #d1fae5; }
+      .holiday-card { cursor: pointer; }
+      /* วันหยุด: เส้นสถานีแนวตั้งแบบรถไฟฟ้า (ผ่านมาแล้ว → ใกล้สุด → ถัดไป) */
+      .tl { margin-top: 14px; }
+      .tl-i { position: relative; min-height: 40px; padding: 0 0 18px 38px; }
+      .tl-i:last-child { padding-bottom: 2px; }
+      .tl-i::before { content: ''; position: absolute; left: 10px; top: 12px; bottom: -12px; width: 4px; border-radius: 2px; background: rgba(255,255,255,.9); }
+      .tl-i:last-child::before { display: none; }
+      .tl-i.past::before { background: rgba(255,255,255,.3); }
+      .tl-dot { position: absolute; z-index: 1; left: 3px; top: 3px; width: 18px; height: 18px; border: 4px solid #fff; border-radius: 50%; background: #2f806e; }
+      .tl-i.past .tl-dot { border-color: #8cc2b4; background: #5aa392; }
+      .tl-i.now .tl-dot { background: #fff; animation: tlPulse 2s ease-in-out infinite; }
+      @keyframes tlPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.55); } 50% { box-shadow: 0 0 0 7px rgba(255,255,255,0); } }
+      .tl-c b { display: block; font-size: 16px; font-weight: 600; line-height: 1.35; }
+      .tl-c small { display: block; margin-top: 1px; color: #d1fae5; font-size: 13px; }
+      .tl-c em { display: inline-block; margin-top: 5px; padding: 2px 10px; border-radius: 99px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-style: normal; }
+      .tl-i.now .tl-c b { font-size: 20px; }
+      .tl-i.now .tl-c em { background: #fff; color: #2f806e; font-weight: 700; }
+      .tl-i.past .tl-c b { color: rgba(255,255,255,.72); font-size: 14px; font-weight: 500; }
+      .tl-i.past .tl-c small, .tl-i.past .tl-c em { opacity: .75; }
+      .tl-hint { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.22); color: #d1fae5; font-size: 12px; text-align: right; }
+      /* ป๊อบอัพวันหยุดทั้งปี */
+      .hl-m { margin: 14px 0 4px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+      .hl-m:first-child { margin-top: 0; }
+      .hl-r { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px dashed var(--line); }
+      .hl-d { flex: none; width: 46px; padding: 4px 0; border-radius: 12px; background: #f1f5f9; text-align: center; line-height: 1.2; }
+      .hl-d b { display: block; font-size: 18px; color: var(--text); }
+      .hl-d span { color: var(--muted); font-size: 11px; }
+      .hl-n { min-width: 0; flex: 1; }
+      .hl-n b { display: block; color: var(--text); font-size: 14px; }
+      .hl-n small { color: var(--muted); font-size: 12px; }
+      .hl-r.past { opacity: .5; }
+      .hl-r.next .hl-d { background: var(--green); }
+      .hl-r.next .hl-d b, .hl-r.next .hl-d span { color: #fff; }
+      .hl-tag { flex: none; padding: 3px 10px; border-radius: 99px; background: #e8f3ef; color: #2f806e; font-size: 11px; font-weight: 700; }
+
+      /* ---------- บังคับแนวตั้ง: จอสัมผัสที่หมุนเป็นแนวนอนจะเห็นข้อความให้หมุนกลับ ---------- */
+      #rotateMsg { display: none; }
+      @media (orientation: landscape) and (hover: none) and (pointer: coarse) {
+        #rotateMsg { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px; background: var(--navy); color: #fff; text-align: center; }
+        #rotateMsg .icon { width: 44px; height: 44px; margin-bottom: 10px; }
+        #rotateMsg p { margin: 0; font-size: 16px; font-weight: 600; }
+      }
 
       .tag { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
       .tag.ok { background: #ecfdf5; color: #047857; }
@@ -348,7 +391,7 @@
       .modal-ic { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 14px; border-radius: 50%; }
       .modal-ic .icon { width: 28px; height: 28px; }
       .modal-ic.info { background: #eaf0fb; color: #4a6fb5; }
-      .modal-ic.key, .modal-ic.ok { background: #e8f3ef; color: #2f806e; }
+      .modal-ic.key, .modal-ic.ok, .modal-ic.cal { background: #e8f3ef; color: #2f806e; }
       .modal-ic.warn, .modal-ic.tool { background: #fff0e9; color: #d8673e; }
       .modal-ic.danger { background: #fef2f2; color: #c2410c; }
       .modal h3 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.01em; }
@@ -482,7 +525,7 @@
       <div class="view" id="view-overview">
         <section class="hero" id="hero"></section>
         <section class="grid2" id="stats"></section>
-        <article class="card holiday-card">
+        <article class="card holiday-card" id="holidayCard" role="button" tabindex="0" aria-label="วันหยุดที่กำลังจะมาถึง แตะเพื่อดูวันหยุดทั้งปี">
           <p class="lbl">วันหยุดที่กำลังจะมาถึง</p>
           <div id="holidayBox"></div>
         </article>
@@ -547,8 +590,15 @@
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
+    <div id="rotateMsg" role="alert"><div><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg><p>กรุณาหมุนเครื่องเป็นแนวตั้ง</p></div></div>
 
     <script>
+      /* ---------- ล็อกแนวตั้ง + ห้ามซูม ---------- */
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}   // ใช้ได้เฉพาะเมื่อติดตั้งเป็นแอป/เต็มจอ (ที่เหลือใช้ข้อความให้หมุนกลับ)
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));   // iOS pinch
+      document.addEventListener('touchmove', (e) => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, {passive: false});
+      document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, {passive: false});   // Ctrl + ล้อเมาส์
+
       /* ---------- utils ---------- */
       const TH_M = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
       const TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -642,7 +692,7 @@
 
       /* ---------- dialog / copy ---------- */
       const ICO = (n) => '<svg class="icon"><use href="#i-' + n + '"></use></svg>';
-      const KIND_ICON = {info: 'info', key: 'key', warn: 'alert', danger: 'alert', ok: 'check', tool: 'tool'};
+      const KIND_ICON = {info: 'info', key: 'key', warn: 'alert', danger: 'alert', ok: 'check', tool: 'tool', cal: 'calendar'};
       let modalRes = null, modalTimer = null;
       function modal(o) {
         return new Promise((res) => {
@@ -775,21 +825,49 @@
       const slipsOf = (p) => (S.data ? S.data.slips.filter((s) => s.period === p) : []);
       const sum = (arr, k) => arr.reduce((a, s) => a + (Number(s[k]) || 0), 0);
 
-      function tenure(st) {
-        if (!st) return null;
-        const a = new Date(st + 'T00:00:00'), n = new Date();
-        let m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth();
-        if (n.getDate() < a.getDate()) m--;
-        return m < 0 ? null : Math.floor(m / 12) + ' ปี ' + (m % 12) + ' เดือน';
-      }
       function thDate(d) { const x = new Date(d + 'T00:00:00'); return x.getDate() + ' ' + TH_S[x.getMonth()] + ' ' + (x.getFullYear() + 543); }
-      function renderHoliday() {
-        const h = S.extra && S.extra.holidays, box = $('holidayBox');
-        if (!h || !h.length) { box.innerHTML = '<h2><span class="pending">รออัพเดท</span></h2><p>ยังไม่มีข้อมูลวันหยุด</p>'; return; }
-        const x = new Date(h[0].date + 'T00:00:00');
-        box.innerHTML = '<h2>' + esc(h[0].name) + '</h2><p>วัน' + TH_D[x.getDay()] + 'ที่ ' + x.getDate() + ' ' + TH_M[x.getMonth()] + ' ' + (x.getFullYear() + 543) + '</p>' +
-          (h.length > 1 ? '<div class="more">' + h.slice(1, 4).map((y) => thDate(y.date) + ' · ' + esc(y.name)).join('<br>') + '</div>' : '');
+
+      /* ---------- วันหยุด: timeline 3 สถานี + ป๊อบอัพทั้งปี ---------- */
+      const ymdOf = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      const dayNum = (s) => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000 : 0; };
+      function holData() {
+        const ex = S.extra || {}, td = ex.today || ymdOf(new Date());
+        return {td, up: (ex.holidays || []).filter((h) => h.date >= td), past: ex.holPast || null, year: Array.isArray(ex.holYear) ? ex.holYear : null};
       }
+      function holWhen(d, td) {
+        const n = dayNum(d) - dayNum(td);
+        if (n === 0) return 'วันนี้';
+        if (n === 1) return 'พรุ่งนี้';
+        return n > 0 ? 'อีก ' + n + ' วัน' : 'ผ่านมาแล้ว ' + (-n) + ' วัน';
+      }
+      function renderHoliday() {
+        const box = $('holidayBox'), H = holData(), nodes = [];
+        if (H.past) nodes.push({h: H.past, k: 'past'});
+        H.up.slice(0, H.past ? 2 : 3).forEach((h, i) => nodes.push({h, k: i ? 'next' : 'now'}));
+        if (!nodes.length) { box.innerHTML = '<div class="tl-c"><b><span class="pending">รออัพเดท</span></b><small>ยังไม่มีข้อมูลวันหยุด</small></div>'; return; }
+        box.innerHTML = '<div class="tl">' + nodes.map((n) => {
+          const x = new Date(n.h.date + 'T00:00:00');
+          return '<div class="tl-i ' + n.k + '"><span class="tl-dot"></span><div class="tl-c"><b>' + esc(n.h.name) + '</b><small>วัน' + TH_D[x.getDay()] + 'ที่ ' + thDate(n.h.date) + '</small><em>' + holWhen(n.h.date, H.td) + '</em></div></div>';
+        }).join('') + '</div><div class="tl-hint">แตะเพื่อดูวันหยุดทั้งปี ›</div>';
+      }
+      function openHolidays() {
+        const H = holData(), y = +H.td.slice(0, 4);
+        let list = H.year || (H.past ? [H.past] : []).concat(H.up);   // เซิร์ฟเวอร์รุ่นเก่าไม่ส่งรายการทั้งปี → ใช้เท่าที่มี
+        list = list.filter((h) => +String(h.date).slice(0, 4) === y).sort((a, b) => a.date.localeCompare(b.date));
+        const nextIdx = list.findIndex((h) => h.date >= H.td);
+        let html = '', mon = -1;
+        list.forEach((h, i) => {
+          const x = new Date(h.date + 'T00:00:00'), isPast = nextIdx < 0 || i < nextIdx;
+          if (x.getMonth() !== mon) { mon = x.getMonth(); html += '<div class="hl-m">' + TH_M[mon] + '</div>'; }
+          html += '<div class="hl-r ' + (isPast ? 'past' : i === nextIdx ? 'next' : '') + '"><div class="hl-d"><b>' + x.getDate() + '</b><span>' + TH_S[mon] + '</span></div>' +
+            '<div class="hl-n"><b>' + esc(h.name) + '</b><small>วัน' + TH_D[x.getDay()] + ' · ' + holWhen(h.date, H.td) + '</small></div>' + (i === nextIdx ? '<span class="hl-tag">ถัดไป</span>' : '') + '</div>';
+        });
+        modal({kind: 'cal', title: 'วันหยุดประจำปี ' + (y + 543),
+          html: list.length ? html + '<p class="hint" style="margin-top:12px">ทั้งหมด ' + list.length + ' วัน</p>' : '<p class="center">ยังไม่มีข้อมูลวันหยุดของปีนี้</p>',
+          actions: [{label: 'ปิด', value: true, primary: true}]});
+      }
+      $('holidayCard').addEventListener('click', openHolidays);
+      $('holidayCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHolidays(); } });
 
       /* ---------- navigation ---------- */
       function closePops() { openUnread = {}; $('notification').classList.remove('open'); $('mePop').classList.remove('open'); }
@@ -831,10 +909,9 @@
         const hv = $('hero').querySelector('.val[data-to]'); if (hv) countUp(hv, +hv.dataset.to);
         const mini = (title, val, ico, cls, note, ok) =>
           '<article class="mini"><div class="mini-ic ' + cls + '"><svg class="icon"><use href="#i-' + ico + '"></use></svg></div><p class="mini-t">' + title + '</p><p class="mini-v' + (ok ? '' : ' pending') + '">' + (ok ? val : 'รออัพเดท') + '</p>' + (note ? '<p class="mini-n">' + note + '</p>' : '') + '</article>';
-        const tn = ex && tenure(ex.start), tp = S.data.profile.type, av = advOf(cur);
+        const tp = S.data.profile.type, av = advOf(cur);
         $('stats').innerHTML =
           mini('เงินเบิกที่หัก', baht(av.total), 'cash', 'orange', plabel(S.period), has) +
-          mini('อายุงาน', tn, 'briefcase', 'purple', tn ? 'เริ่ม ' + thDate(ex.start) : '', !!tn) +
           mini('ประเภทพนักงาน', esc(tp), 'users', 'blue', '', !!tp);
         renderHoliday();
 
