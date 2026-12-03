@@ -909,10 +909,10 @@
         const hv = $('hero').querySelector('.val[data-to]'); if (hv) countUp(hv, +hv.dataset.to);
         const mini = (title, val, ico, cls, note, ok) =>
           '<article class="mini"><div class="mini-ic ' + cls + '"><svg class="icon"><use href="#i-' + ico + '"></use></svg></div><p class="mini-t">' + title + '</p><p class="mini-v' + (ok ? '' : ' pending') + '">' + (ok ? val : 'รออัพเดท') + '</p>' + (note ? '<p class="mini-n">' + note + '</p>' : '') + '</article>';
-        const tp = S.data.profile.type, av = advOf(cur);
+        const pid = S.data.profile.id, av = advOf(cur);
         $('stats').innerHTML =
           mini('เงินเบิกที่หัก', baht(av.total), 'cash', 'orange', plabel(S.period), has) +
-          mini('ประเภทพนักงาน', esc(tp), 'users', 'blue', '', !!tp);
+          mini('รหัสพนักงาน', esc(pid), 'user', 'blue', '', !!pid);
         renderHoliday();
 
         // chart
