@@ -206,9 +206,6 @@
       .hl-r.next .hl-d b, .hl-r.next .hl-d span { color: #fff; }
       .hl-tag { flex: none; padding: 3px 10px; border-radius: 99px; background: #e8f3ef; color: #2f806e; font-size: 11px; font-weight: 700; }
 
-      #monthSelect option { color: var(--text); }
-      #monthSelect option.no-slip { color: #a0aab8; }
-
       /* ---------- บังคับแนวตั้ง: จอสัมผัสที่หมุนเป็นแนวนอนจะเห็นข้อความให้หมุนกลับ ---------- */
       #rotateMsg { display: none; }
       @media (orientation: landscape) and (hover: none) and (pointer: coarse) {
@@ -821,9 +818,12 @@
         return Object.keys(set).sort().reverse();
       }
       function buildMonths() {
+        /* แสดงเฉพาะเดือนที่มีสลิป (ถ้ายังไม่มีสลิปเลย ใช้รายการเดือนปกติเพื่อไม่ให้ช่องว่าง) */
         const have = {}; (S.data ? S.data.slips : []).forEach((s) => { have[s.period] = 1; });
-        /* เดือนที่ไม่มีสลิป: ตัวหนังสือเทา + ต่อท้าย "(ยังไม่มีสลิป)" (iOS ไม่รองรับสีใน dropdown จึงมีข้อความกำกับด้วย) */
-        const opts = periodList().map((p) => '<option value="' + p + '"' + (have[p] ? '' : ' class="no-slip"') + '>' + plabel(p) + (have[p] ? '' : ' (ยังไม่มีสลิป)') + '</option>').join('');
+        let list = periodList().filter((p) => have[p]);
+        if (!list.length) list = periodList();
+        else if (!have[S.period]) S.period = list[0];   // เดือนที่ตั้งไว้ไม่มีสลิป → ไปที่เดือนล่าสุดที่มีสลิป
+        const opts = list.map((p) => '<option value="' + p + '">' + plabel(p) + '</option>').join('');
         $('monthSelect').innerHTML = opts; $('monthSelect').value = S.period;
       }
       $('monthSelect').addEventListener('change', (e) => { S.period = e.target.value; render(); });
