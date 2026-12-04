@@ -1250,7 +1250,7 @@
       /* แจ้งเตือนความปลอดภัย (อุปกรณ์ใหม่) มาจาก myDevices — รวมเข้ากับรายการกระดิ่ง ไม่ดึงซ้ำทุกรอบโพลล์ */
       const withSec = (l) => { const ids = {}; (l || []).forEach((n) => (ids[n.id] = 1)); return (S.sec || []).filter((n) => !ids[n.id]).concat(l || []); };
       function loadSec() { run('myDevices', S.token).then((r) => { S.sec = (r && r.alerts) || []; if (S.token) { S.notifs = withSec(S.notifs); renderNotify(); } }).catch(() => {}); }
-      function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 30000); }
+      function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 60000); }
       document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) loadNotify(); });
       $('notifyBody').addEventListener('click', (e) => {
         const b = e.target.closest('.nt'); if (!b) return; const n = (S.notifs || [])[+b.dataset.i]; if (!n) return;
@@ -1409,7 +1409,15 @@
           saveSess(); // migrate legacy sessionStorage to localStorage after server validation
           await enter(b);
           return true;
-        } catch (err) { toLogin(isExpired(msg(err)) ? msg(err) : ''); return false; }
+        } catch (err) {
+          if (isExpired(msg(err))) { toLogin(msg(err)); return false; }
+          if (!S.token) return false;
+          /* เน็ตหลุด/เซิร์ฟเวอร์ช้า ไม่ใช่ session หมดอายุ → เก็บการเข้าสู่ระบบไว้ ไม่ล้าง ให้ลองใหม่ได้โดยไม่ต้องกรอกรหัสผ่าน */
+          const again = await modal({kind: 'tool', title: 'เชื่อมต่อระบบไม่ได้', html: '<p class="center">' + esc(msg(err)) + '</p><p class="hint">ข้อมูลการเข้าสู่ระบบของคุณยังอยู่ ไม่ต้องกรอกรหัสผ่านใหม่</p>', actions: [{label: 'ปิด', value: false}, {label: 'ลองใหม่', value: true, primary: true}]});
+          if (again) return restore();
+          S.token = ''; $('loginWrap').hidden = false; $('loginForm').hidden = false; $('pwForm').hidden = true; $('loginErr').textContent = msg(err);   /* ไม่เรียก toLogin() เพราะจะล้าง session ที่บันทึกไว้ */
+          return false;
+        }
       }
       (async function boot() {
         const init = readLineReturn(), ok = await restore();
