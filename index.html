@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" class="has-ann">
   <head>
     <base target="_top" />
     <meta charset="UTF-8" />
@@ -70,7 +70,7 @@
       .login-card p.hint { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
       /* ---------- โครงหน้า ---------- */
-      .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + var(--safe-t)) 14px 10px; background: rgba(255,255,255,.95); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
+      .topbar { position: sticky; top: var(--ann-h, 0px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + var(--safe-t)) 14px 10px; background: rgba(255,255,255,.95); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
       .tb-left { display: flex; min-width: 0; align-items: center; gap: 10px; }
       .brand-mark { display: grid; width: 50px; height: 38px; flex: none; place-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
       .brand-mark img { max-width: 100%; max-height: 100%; }
@@ -82,7 +82,7 @@
       .notice-dot { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border: 2px solid #fff; border-radius: 50%; background: var(--orange); }
       .avatar { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border-radius: 50%; background: #f3c8b8; color: #713d2b; font-weight: 700; }
       .avatar-btn { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; background: transparent; }
-      .pop { position: fixed; top: calc(60px + var(--safe-t)); right: 12px; left: 12px; z-index: 60; display: none; max-width: 360px; margin-left: auto; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
+      .pop { position: fixed; top: calc(60px + var(--safe-t) + var(--ann-h, 0px)); right: 12px; left: 12px; z-index: 60; display: none; max-width: 360px; margin-left: auto; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: 0 16px 40px rgba(15,23,42,.18); }
       .pop.open { display: block; }
       .pop-head { padding: 2px 4px 10px; font-weight: 700; }
       .notification-item { padding: 12px; border-radius: 12px; background: #f3f8f6; color: #64748b; font-size: 13px; line-height: 1.7; }
@@ -205,6 +205,16 @@
       .hl-r.next .hl-d { background: var(--green); }
       .hl-r.next .hl-d b, .hl-r.next .hl-d span { color: #fff; }
       .hl-tag { flex: none; padding: 3px 10px; border-radius: 99px; background: #e8f3ef; color: #2f806e; font-size: 11px; font-weight: 700; }
+
+      /* ---------- แถบประกาศบนสุด (ปิดได้) ---------- */
+      html.has-ann { --safe-t: 0px; --ann-h: calc(30px + env(safe-area-inset-top, 0px)); }
+      html.has-ann body { padding-top: var(--ann-h); }
+      html.has-ann .login-wrap { top: var(--ann-h); }
+      #annBar { display: none; }
+      html.has-ann #annBar { position: fixed; top: 0; right: 0; left: 0; z-index: 500; display: flex; align-items: center; justify-content: center; gap: 8px; height: var(--ann-h); padding: env(safe-area-inset-top, 0px) 40px 0; background: #fff4d6; border-bottom: 1px solid #f1dc9f; color: #7a5200; font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; }
+      #annBar .icon { width: 15px; height: 15px; stroke-width: 2; }
+      #annClose { position: absolute; top: env(safe-area-inset-top, 0px); right: 0; display: grid; width: 40px; height: 30px; place-items: center; padding: 0; border: 0; background: transparent; color: #7a5200; }
+      #annClose .icon { width: 16px; height: 16px; stroke-width: 2.2; }
 
       /* ---------- บังคับแนวตั้ง: จอสัมผัสที่หมุนเป็นแนวนอนจะเห็นข้อความให้หมุนกลับ ---------- */
       #rotateMsg { display: none; }
@@ -426,6 +436,8 @@
     </style>
   </head>
   <body>
+    <div id="annBar" role="status"><svg class="icon" viewBox="0 0 24 24"><use href="#i-tool"></use></svg><span>ระบบกำลังอยู่ระหว่างการพัฒนา</span><button type="button" id="annClose" aria-label="ปิดประกาศ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+    <script>try { if (sessionStorage.getItem('annClosed') === '1') document.documentElement.classList.remove('has-ann'); } catch (e) {}</script>
     <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
       <defs>
         <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h14V10M9 20v-6h6v6" /></symbol>
@@ -593,6 +605,12 @@
     <div id="rotateMsg" role="alert"><div><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg><p>กรุณาหมุนเครื่องเป็นแนวตั้ง</p></div></div>
 
     <script>
+      /* ---------- แถบประกาศ: กด X ปิด (จำไว้เฉพาะรอบที่เปิดอยู่ เปิดใหม่จะขึ้นอีก) ---------- */
+      document.getElementById('annClose').addEventListener('click', () => {
+        document.documentElement.classList.remove('has-ann');
+        try { sessionStorage.setItem('annClosed', '1'); } catch (e) {}
+      });
+
       /* ---------- ล็อกแนวตั้ง + ห้ามซูม ---------- */
       try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(() => {}); } catch (e) {}   // ใช้ได้เฉพาะเมื่อติดตั้งเป็นแอป/เต็มจอ (ที่เหลือใช้ข้อความให้หมุนกลับ)
       ['gesturestart', 'gesturechange', 'gestureend'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault()));   // iOS pinch
