@@ -433,6 +433,22 @@
       .dev-i small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; }
       .dev-tag { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 700; vertical-align: 1px; }
       .btn.dev-out { width: auto; min-height: 38px; flex: none; padding: 6px 14px; }
+      /* ---------- loading UX: แถบโหลดบนสุด · skeleton · ข้อความเมื่อรอนาน ---------- */
+      #topProg { position: fixed; top: var(--ann-h, env(safe-area-inset-top, 0px)); right: 0; left: 0; z-index: 520; height: 3px; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .25s ease; }
+      #topProg.on { opacity: 1; }
+      #topProg i { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left center; transition: transform .35s ease-out; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--green), #3a9d86 60%, var(--orange)); box-shadow: 0 0 8px rgba(47,128,110,.55); }
+      @keyframes skMove { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+      .sk { display: block; border-radius: 8px; background: linear-gradient(90deg, #e6ebf1 30%, #f3f6f9 50%, #e6ebf1 70%); background-size: 200% 100%; animation: skMove 1.4s linear infinite; }
+      .sk.d { background: linear-gradient(90deg, rgba(255,255,255,.14) 30%, rgba(255,255,255,.30) 50%, rgba(255,255,255,.14) 70%); background-size: 200% 100%; }
+      .sk-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; }
+      .sk-chart { display: flex; align-items: flex-end; gap: 10px; height: 132px; padding-top: 6px; }
+      .sk-chart .sk { flex: 1; border-radius: 8px 8px 4px 4px; }
+      #slowNote { position: fixed; width: max-content; top: calc(var(--ann-h, env(safe-area-inset-top, 0px)) + 66px); left: 50%; z-index: 350; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px); padding: 10px 16px; border-radius: 99px; background: rgba(23,36,58,.94); color: #fff; font-size: 13px; line-height: 1.4; box-shadow: var(--shadow-md); opacity: 0; visibility: hidden; transform: translate(-50%, -8px); transition: opacity .25s, transform .25s, visibility .25s; }
+      #slowNote.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+      #slowNote::before { content: ''; flex: none; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; }
+      #slowNote button { flex: none; padding: 6px 12px; border: 0; border-radius: 99px; background: #fff; color: var(--navy); font-size: 12px; font-weight: 700; }
+      #slowNote button[hidden] { display: none; }
+      @media (prefers-reduced-motion: reduce) { .sk, #slowNote::before { animation: none !important; } #topProg i { transition: none !important; } }
     </style>
   </head>
   <body>
@@ -602,6 +618,8 @@
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
+    <div id="topProg" aria-hidden="true"><i></i></div>
+    <div id="slowNote" role="status" aria-live="polite"><span id="slowTxt"></span><button type="button" id="slowRetry" hidden>ลองใหม่</button></div>
     <div id="rotateMsg" role="alert"><div><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg><p>กรุณาหมุนเครื่องเป็นแนวตั้ง</p></div></div>
 
     <script>
@@ -649,7 +667,37 @@
       /* เรียก backend: ถ้าเปิดใน Apps Script ใช้ google.script.run · ถ้าเปิดจาก GitHub Pages ใช้ fetch POST (text/plain เพื่อไม่ต้อง preflight CORS) */
       const IN_GAS = !!(window.google && google.script && google.script.run);
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
+      /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
+      const QUIET = {myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
+      const READS = {myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const Prog = (() => {
+        const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
+        let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
+        const set = (p) => { bar.style.transform = 'scaleX(' + p / 100 + ')'; };
+        function reset() { bar.style.transition = 'none'; set(0); void bar.offsetWidth; bar.style.transition = ''; }
+        function reveal() { clearTimeout(tHide); clearTimeout(tReset); reset(); on = true; w = 12; box.classList.add('on'); set(w); tTrick = setInterval(() => { w += (92 - w) * 0.07; set(w); }, 350); }
+        function refresh() { txt.textContent = longOn ? 'ใช้เวลานานกว่าปกติ' : 'กำลังดึงข้อมูลจากระบบ อาจใช้เวลาสักครู่'; btn.hidden = !(longOn && reads > 0); }
+        function slow() { note.classList.add('show'); tLong = setTimeout(() => { longOn = true; refresh(); }, 6000); }
+        function finish() {
+          clearTimeout(tShow); clearInterval(tTrick); clearTimeout(tSlow); clearTimeout(tLong);
+          note.classList.remove('show'); longOn = false; refresh();
+          if (!on) return;
+          on = false; set(100);
+          tHide = setTimeout(() => { box.classList.remove('on'); tReset = setTimeout(reset, 300); }, 220);
+        }
+        btn.addEventListener('click', () => location.reload());
+        return {
+          start(rd) { n++; if (rd) reads++; if (n === 1) { tShow = setTimeout(reveal, 200); tSlow = setTimeout(slow, 4000); } refresh(); },
+          done(rd) { n--; if (rd) reads--; if (n > 0) refresh(); else finish(); }
+        };
+      })();
       async function run(fn, ...args) {
+        const quiet = !!QUIET[fn], rd = !!READS[fn];
+        if (!quiet) Prog.start(rd);
+        try { return await runRaw(fn, ...args); }
+        finally { if (!quiet) Prog.done(rd); }
+      }
+      async function runRaw(fn, ...args) {
         if (IN_GAS) {
           return new Promise((ok, no) => google.script.run
             .withSuccessHandler(ok)
@@ -690,6 +738,8 @@
         try { localStorage.removeItem(SKEY); } catch (e) {}
         try { sessionStorage.removeItem(SKEY); } catch (e) {}
       }
+      /* ปุ่มกำลังทำงาน: ปิดปุ่ม + เปลี่ยนข้อความ (วงกลมหมุนมาจาก .primary-btn:disabled::before) · เรียกค่าที่คืนมาเพื่อคืนปุ่ม */
+      function busy(btn, label) { const old = btn.textContent; btn.disabled = true; btn.textContent = label; return () => { btn.disabled = false; btn.textContent = old; }; }
       function msg(e) { return String((e && e.message) || e).replace(/^Error:\s*/, ''); }
       /* ระบุอุปกรณ์: device id สุ่มเก็บใน localStorage ของ browser profile นี้ (อยู่หลัง logout เพื่อให้รู้ว่าเป็นเครื่องเดิม) + ชื่อที่อ่านง่ายจาก User-Agent */
       const DKEY = 'csg_did'; let didMem = '';
@@ -780,15 +830,15 @@
       $('chgForm').addEventListener('submit', async (e) => {
         e.preventDefault(); $('cpErr').textContent = '';
         if ($('cpNew').value !== $('cpNew2').value) { $('cpErr').textContent = 'รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
-        $('cpBtn').disabled = true;
+        const done = busy($('cpBtn'), 'กำลังบันทึก...');
         try {
           const r = await run('changePassword', S.token, $('cpOld').value, $('cpNew').value, $('cpId').value);
           S.token = r.token; saveSess(); $('chgForm').reset(); showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว · อุปกรณ์อื่นทั้งหมดถูกออกจากระบบ');
         } catch (err) { $('cpErr').textContent = msg(err); }
-        $('cpBtn').disabled = false;
+        done();
       });
       $('loginForm').addEventListener('submit', async (e) => {
-        e.preventDefault(); $('loginErr').textContent = ''; $('loginBtn').disabled = true;
+        e.preventDefault(); $('loginErr').textContent = ''; const done = busy($('loginBtn'), 'กำลังเข้าสู่ระบบ...');
         try {
           const r = await run('login', $('loginId').value, $('loginPw').value, false, devInfo());
           S.token = r.token; S.role = r.role; S.name = r.name;
@@ -796,29 +846,64 @@
           if (r.must_change) { $('pwOld').value = $('loginPw').value; $('loginForm').hidden = true; $('pwForm').hidden = false; }
           else await enter();
         } catch (err) { $('loginErr').textContent = msg(err); }
-        $('loginBtn').disabled = false;
+        done();
       });
       $('pwForm').addEventListener('submit', async (e) => {
-        e.preventDefault(); $('pwErr').textContent = ''; $('pwBtn').disabled = true;
+        e.preventDefault(); $('pwErr').textContent = ''; const done = busy($('pwBtn'), 'กำลังบันทึก...');
         try {
           const r = await run('changePassword', S.token, $('pwOld').value, $('pwNew').value);
           S.token = r.token; $('pwNew').value = ''; saveSess(); await enter();
         } catch (err) { $('pwErr').textContent = msg(err); }
-        $('pwBtn').disabled = false;
+        done();
       });
       $('logoutBtn').addEventListener('click', async () => {
         if (!(await ask('ออกจากระบบ', '<p class="center">ต้องการออกจากระบบใช่หรือไม่?</p>', 'ออกจากระบบ', {danger: true}))) return;
         run('logout', S.token).catch(() => {}); toLogin();
       });
 
-      async function enter() {
+      /* ---------- skeleton: โครงหน้าเทาเงาวิบวับ แสดงทันทีที่เข้าสู่ระบบ/กู้เซสชัน (ล้างข้อมูลของผู้ใช้เดิมบนเครื่องที่ใช้ร่วมกันด้วย) ---------- */
+      const skb = (w, hgt, c, st) => '<span class="sk ' + (c || '') + '" style="width:' + w + ';height:' + hgt + (st ? ';' + st : '') + '"></span>';
+      const skPanel = (rows) => '<article class="card panel">' + skb('48%', '18px', '', 'margin-bottom:6px') + Array.from({length: rows}, (_, i) => '<div class="sk-row">' + skb((30 + (i * 17) % 25) + '%', '13px') + skb((20 + (i * 11) % 18) + '%', '13px') + '</div>').join('') + '</article>';
+      function skeletonHome() {
+        $('hero').innerHTML = skb('44%', '12px', 'd') + skb('64%', '38px', 'd', 'margin-top:14px') + '<div style="display:flex;gap:8px;margin-top:16px">' + skb('108px', '26px', 'd', 'border-radius:99px') + skb('80px', '26px', 'd', 'border-radius:99px') + '</div>';
+        const mini = '<article class="mini">' + skb('36px', '36px', '', 'border-radius:13px;margin-bottom:12px') + skb('46%', '12px') + skb('68%', '20px', '', 'margin-top:8px') + '</article>';
+        $('stats').innerHTML = mini + mini;
+        $('holidayBox').innerHTML = skb('58%', '20px', 'd', 'margin-top:10px') + skb('40%', '12px', 'd', 'margin-top:10px') + skb('70%', '12px', 'd', 'margin-top:8px');
+        $('sumBox').innerHTML = [60, 48, 54, 40, 52].map((w) => '<div class="sk-row">' + skb(w + '%', '13px') + skb('18%', '13px') + '</div>').join('');
+        $('chartBox').innerHTML = '<div class="sk-chart">' + [58, 82, 46, 96, 70, 112].map((v) => skb('auto', v + 'px')).join('') + '</div>';
+        $('recentBox').innerHTML = [0, 1].map(() => '<div style="display:flex;align-items:center;gap:12px;padding:12px 16px">' + skb('40px', '40px', '', 'border-radius:12px;flex:none') + '<div style="flex:1">' + skb('55%', '14px') + skb('35%', '11px', '', 'margin-top:8px') + '</div></div>').join('');
+      }
+      function showSkeleton() {
+        S.page = 'overview';
+        document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.page === 'overview'));
+        document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-overview'));
+        $('monthPick').hidden = true;
+        $('tpAvatar').textContent = ''; $('sbName').textContent = ''; $('sbSite').textContent = '';
+        $('pageTitle').textContent = 'สวัสดี'; $('tbTitle').textContent = PAGE_TITLES.overview; $('pageSub').textContent = 'กำลังโหลดข้อมูล...'; $('pageSub').hidden = false;
+        ['slipBox', 'advBox', 'timeBox', 'docsBox', 'devBox'].forEach((id) => ($(id).innerHTML = ''));
+        $('reqBox').innerHTML = skPanel(4) + skPanel(3);
+        skeletonHome();
+      }
+      /* โหลดข้อมูลหน้าแรกทั้งหมดในครั้งเดียว (myBootstrap) · ถ้า backend ยังไม่ได้ Deploy เวอร์ชันที่มี myBootstrap → ยิง 3 ครั้งพร้อมกันแทน (ยังเร็วกว่าเดิมที่ยิงต่อกัน) */
+      async function loadBoot() {
+        const t = S.token;
+        try { return await run('myBootstrap', t); }
+        catch (err) { if (!/unknown function|is not a function|is not defined/i.test(msg(err))) throw err; }
+        if (!S.token) return {data: null, err: ''};
+        const [d, x, w] = await Promise.allSettled([run('myData', t), run('myExtra', t), run('myWorkDays', t)]);
+        return {data: d.status === 'fulfilled' ? d.value : null, err: d.status === 'rejected' ? msg(d.reason) : '',
+          extra: x.status === 'fulfilled' ? x.value : null, work: w.status === 'fulfilled' ? w.value : []};
+      }
+
+      async function enter(boot) {
         $('loginWrap').hidden = true; saveSess();
         S.period = prevPeriod();   /* ข้อมูลเป็นข้อมูลย้อนหลัง 1 เดือน → เริ่มที่เดือนที่แล้วเสมอ */
-        $('pageSub').textContent = 'กำลังโหลดข้อมูล...';
-        try { S.data = await run('myData', S.token); }
-        catch (err) { showToast(msg(err)); S.data = {profile: {id: '', name: S.name, site: '', position: ''}, slips: []}; }
-        try { S.extra = await run('myExtra', S.token); } catch (err) { S.extra = null; }
-        try { S.work = await run('myWorkDays', S.token); } catch (err) { S.work = []; }
+        showSkeleton();
+        if (!boot) { try { boot = await loadBoot(); } catch (err) { boot = {data: null, err: msg(err)}; } }
+        if (!S.token) return;   /* เซสชันหมดอายุระหว่างโหลด: run() พาไปหน้าล็อกอินแล้ว */
+        if (boot.data) S.data = boot.data;
+        else { if (boot.err) showToast(boot.err); S.data = {profile: {id: '', name: S.name, site: '', position: ''}, slips: []}; }
+        S.extra = boot.extra || null; S.work = boot.work || [];
         const p = S.data.profile, ini = (p.name || '-').trim().charAt(0);
         $('tpAvatar').textContent = ini;
         $('sbName').textContent = p.name || '-';
@@ -1038,7 +1123,7 @@
 
       /* ---------- ข้อมูลของฉัน (ทะเบียนพนักงาน) ---------- */
       async function loadDocs() {
-        $('docsBox').innerHTML = '<div class="loading">กำลังโหลด...</div>';
+        $('docsBox').innerHTML = skPanel(5) + skPanel(3);
         try {
           const r = await run('myProfile', S.token);
           if (!r.found) { $('docsBox').innerHTML = '<article class="card panel"><div class="empty"><b>ไม่พบข้อมูล</b><span>ยังไม่พบข้อมูลของคุณในทะเบียนพนักงาน กรุณาติดต่อแอดมิน</span></div></article>'; return; }
@@ -1085,9 +1170,9 @@
         $('reqBox').innerHTML = h;
         const f = $('reqForm');
         if (f) f.addEventListener('submit', async (e) => {
-          e.preventDefault(); $('reqBtn').disabled = true;
+          e.preventDefault(); const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
           try { await run('submitAdvance', S.token, $('reqUnit').value, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest(); }
-          catch (err) { showToast(msg(err)); $('reqBtn').disabled = false; }
+          catch (err) { showToast(msg(err)); done(); }
         });
         $('reqBox').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', async () => {
           if (!(await ask('ยกเลิกคำขอเบิก', '<p class="center">ต้องการยกเลิกคำขอนี้ใช่หรือไม่?</p>', 'ยกเลิกคำขอ', {kind: 'warn', danger: true}))) return;
@@ -1110,7 +1195,7 @@
           '</div><p class="panel-sub" style="margin-top:12px">อุปกรณ์ = เบราว์เซอร์/โปรไฟล์ที่ล็อกอิน (เช่น Chrome กับเบราว์เซอร์ในแอป LINE นับเป็นคนละเครื่อง) · หากไม่รู้จักอุปกรณ์ใด ให้ออกจากระบบแล้วเปลี่ยนรหัสผ่าน</p></article>';
       }
       async function loadDevices() {
-        $('devBox').innerHTML = '<div class="loading">กำลังโหลด...</div>';
+        $('devBox').innerHTML = skPanel(3);
         try {
           const r = await run('myDevices', S.token); S.sec = r.alerts || []; if (S.page === 'devices') renderDevices(r);
           S.notifs = withSec(S.notifs); renderNotify();
@@ -1317,9 +1402,12 @@
         $('loginWrap').hidden = true;
         S.token = o.t; S.role = o.r || ''; S.name = o.n || '';
         try {
-          S.data = await run('myData', S.token);
+          showSkeleton();
+          const b = await loadBoot();   /* เรียกเดียว ทั้งตรวจ token และได้ข้อมูลหน้าแรก (เดิมเรียก myData ซ้ำ 2 รอบ) */
+          if (!S.token) return false;   /* token หมดอายุ: run() พาไปหน้าล็อกอินแล้ว */
+          if (!b.data) throw new Error(b.err || 'โหลดข้อมูลไม่สำเร็จ');
           saveSess(); // migrate legacy sessionStorage to localStorage after server validation
-          await enter();
+          await enter(b);
           return true;
         } catch (err) { toLogin(isExpired(msg(err)) ? msg(err) : ''); return false; }
       }
