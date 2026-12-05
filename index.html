@@ -1116,6 +1116,7 @@
         const printed = now.getDate() + ' ' + TH_S[now.getMonth()] + ' ' + (now.getFullYear() + 543) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' น.';
         const docNo = 'PS-' + s.period.replace('-', '') + '-' + prof.id + (count > 1 ? '-' + (idx + 1) : '');
         const earn = slipRows(EARN_ROWS, d.earn || []), ded = slipRows(DED_ROWS, d.ded || []), rows = Math.max(earn.length, ded.length);
+        const wage = earn[0], ot = earn[1]; if (wage && ot && ot.label === 'ค่าล่วงเวลา' && ot.amount && (ot.qty === null || ot.qty === undefined || ot.qty === '')) ot.qty = wage.qty;   /* ค่าล่วงเวลาไม่มีคอลัมน์จำนวนในระบบ → ใช้จำนวนวันเท่ากับค่าแรง 8 ชม. */
         const qtyOf = (e) => (e.qty === null || e.qty === undefined || e.qty === '') ? '' : (isFinite(Number(e.qty)) ? String(+Number(e.qty).toFixed(2)) : String(e.qty));
         const cell = (t, o) => Object.assign({text: t, margin: [6, 2.5, 6, 2.5]}, o || {});
         const head = (t, al) => cell(t, {color: '#fff', bold: true, alignment: al});
