@@ -57,6 +57,9 @@
       .primary-btn:active { background: var(--navy-2); }
       .primary-btn:disabled { opacity: .6; }
       .btn { display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-size: 14px; font-weight: 600; color: #475569; }
+      .btn.slip-pdf { margin-top: 12px; gap: 8px; color: var(--navy); border-color: #cbd5e1; }
+      .btn.slip-pdf .icon { width: 18px; height: 18px; flex: none; }
+      .btn.slip-pdf[disabled] { opacity: .6; pointer-events: none; }
       .btn.danger { color: var(--red); border-color: #fcd9c8; background: #fff8f4; }
       .btn:disabled { opacity: .6; }
       .err { min-height: 20px; margin: 0 0 10px; color: var(--red); font-size: 13px; }
@@ -1061,14 +1064,130 @@
       function renderSlip() {
         const cur = slipsOf(S.period);
         if (!cur.length) { $('slipBox').innerHTML = '<article class="card panel"><div class="empty"><b>รออัพเดท</b><span>ยังไม่มีสลิปเงินเดือนของ' + plabel(S.period) + '</span></div></article>'; return; }
-        $('slipBox').innerHTML = cur.map((s) => {
+        $('slipBox').innerHTML = cur.map((s, i) => {
           const d = s.d || {};
           return '<article class="card panel"><div class="panel-head"><h2>สลิปเงินเดือน ' + esc(s.label || plabel(s.period)) + '</h2><p class="panel-sub">' + esc(s.site || '') + (s.group ? ' · ' + esc(s.group) : '') + '</p></div>' +
             '<p class="sec-title">รายได้</p>' + listRows(d.earn, 'pos', '+') + '<div class="row total"><span>รวมรายได้</span><span>' + baht(s.gross) + '</span></div>' +
             '<p class="sec-title">รายการหัก</p>' + listRows(d.ded, 'neg', '-') + (d.adv && d.adv.length ? '<p class="panel-sub" style="margin-top:8px">รายละเอียดเงินเบิก ดูได้ที่เมนู "เงินเบิก"</p>' : '') + '<div class="row total"><span>รวมรายการหัก</span><span>' + baht(s.ded) + '</span></div>' +
             '<div class="net-box"><span>รับสุทธิ</span><span>' + baht(s.net) + '</span></div>' +
-            (d.bank || d.acct ? '<p class="panel-sub" style="margin-top:12px">โอนเข้า: ' + esc(d.bank || '') + ' ' + esc(d.acct || '') + '</p>' : '') + '</article>';
+            (d.bank || d.acct ? '<p class="panel-sub" style="margin-top:12px">โอนเข้า: ' + esc(d.bank || '') + ' ' + esc(d.acct || '') + '</p>' : '') +
+            '<button type="button" class="btn slip-pdf" data-i="' + i + '"><svg class="icon"><use href="#i-file"></use></svg>ดาวน์โหลดสลิป (PDF)</button></article>';
         }).join('');
+        $('slipBox').querySelectorAll('.slip-pdf').forEach((b) => b.addEventListener('click', () => downloadSlipPdf(+b.dataset.i, b)));
+      }
+
+      /* ---------- ดาวน์โหลดสลิปเป็น PDF (A4) ---------- */
+      const CO = {th: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', en: 'Care System Grow Security Co., Ltd.', addr: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540 · โทร. 02-125-7453'};
+      const PDF_LIB = 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js';
+      const PDF_FONTS = {regular: 'Sarabun-Regular.ttf', bold: 'Sarabun-SemiBold.ttf'};
+      const PDF_FONT_BASES = ['https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/', 'https://raw.githubusercontent.com/google/fonts/main/ofl/sarabun/'];
+      const pdfMoney = (n) => (Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      function bahtText(n) {
+        n = Math.round((Number(n) || 0) * 100) / 100; if (n < 0) return '';
+        const D = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], U = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+        const conv = (s) => { let o = ''; const len = s.length;
+          for (let i = 0; i < len; i++) { const d = +s[i], p = len - i - 1; if (!d) continue;
+            if (p === 1) o += d === 1 ? 'สิบ' : d === 2 ? 'ยี่สิบ' : D[d] + 'สิบ';
+            else if (p === 0) o += d === 1 && len > 1 ? 'เอ็ด' : D[d];
+            else o += D[d] + U[p]; }
+          return o; };
+        const parts = n.toFixed(2).split('.'), ip = parts[0], fp = parts[1], ch = []; let t = ip;
+        while (t.length > 6) { ch.unshift(t.slice(-6)); t = t.slice(0, -6); } ch.unshift(t);
+        const txt = +ip === 0 ? 'ศูนย์' : ch.map((c) => conv(c.replace(/^0+/, ''))).join('ล้าน');
+        return txt + 'บาท' + (fp === '00' ? 'ถ้วน' : conv(fp.replace(/^0+/, '')) + 'สตางค์');
+      }
+      function buildSlipDoc(s, prof, idx, count) {
+        const NAVY = '#17243a', GOLD = '#b08d3c', GRAY = '#5a6678', LINE = '#cfd6df', ZEBRA = '#f6f8fa', SUM = '#eef1f5';
+        const d = s.d || {}, y = +s.period.slice(0, 4), m = +s.period.slice(5, 7), last = new Date(y - 543, m, 0).getDate();
+        const now = new Date(), pad = (v) => String(v).padStart(2, '0');
+        const printed = now.getDate() + ' ' + TH_S[now.getMonth()] + ' ' + (now.getFullYear() + 543) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' น.';
+        const docNo = 'PS-' + s.period.replace('-', '') + '-' + prof.id + (count > 1 ? '-' + (idx + 1) : '');
+        const earn = d.earn || [], ded = d.ded || [], rows = Math.max(earn.length, ded.length, 5);
+        const qtyOf = (e) => (e.qty === null || e.qty === undefined || e.qty === '') ? '' : (isFinite(Number(e.qty)) ? String(+Number(e.qty).toFixed(2)) : String(e.qty));
+        const cell = (t, o) => Object.assign({text: t, margin: [6, 3, 6, 3]}, o || {});
+        const zebra = (i) => (i % 2 === 1 ? ZEBRA : null);
+        const earnBody = [[cell('รายได้', {color: '#fff', bold: true}), cell('วัน/ชม.', {color: '#fff', bold: true, alignment: 'center'}), cell('จำนวนเงิน', {color: '#fff', bold: true, alignment: 'right'})]];
+        const dedBody = [[cell('รายการหัก', {color: '#fff', bold: true}), cell('จำนวนเงิน', {color: '#fff', bold: true, alignment: 'right'})]];
+        for (let i = 0; i < rows; i++) {
+          const e = earn[i], x = ded[i], f = zebra(i);
+          earnBody.push([cell(e ? e.label : ' ', {fillColor: f}), cell(e ? qtyOf(e) : ' ', {alignment: 'center', fillColor: f}), cell(e ? pdfMoney(e.amount) : ' ', {alignment: 'right', fillColor: f})]);
+          dedBody.push([cell(x ? x.label : ' ', {fillColor: f}), cell(x ? pdfMoney(x.amount) : ' ', {alignment: 'right', fillColor: f})]);
+        }
+        earnBody.push([cell('รวมเงินได้', {bold: true, fillColor: SUM, colSpan: 2}), {}, cell(pdfMoney(s.gross), {bold: true, alignment: 'right', fillColor: SUM})]);
+        dedBody.push([cell('รวมรายการหัก', {bold: true, fillColor: SUM}), cell(pdfMoney(s.ded), {bold: true, alignment: 'right', fillColor: SUM})]);
+        const grid = {hLineWidth: (i, n) => (i === 0 || i === 1 || i === n.table.body.length ? 0.6 : 0.3), vLineWidth: () => 0.6, hLineColor: () => LINE, vLineColor: () => LINE};
+        const hdrFill = (i) => (i === 0 ? NAVY : null);
+        const lab = (t) => ({text: t, color: GRAY, margin: [0, 2, 0, 2]}), val = (t) => ({text: t || '-', bold: true, margin: [0, 2, 0, 2]});
+        const bank = [d.bank, d.acct].filter(Boolean).join(' ');
+        const info = [
+          [lab('รหัสพนักงาน'), val(prof.id), lab('ประจำงวด'), val(plabel(s.period))],
+          [lab('ชื่อ-สกุล'), val(prof.name), lab('ระหว่างวันที่'), val('1 – ' + last + ' ' + TH_S[m - 1] + ' ' + y)],
+          [lab('ประเภท'), val(s.group), lab('โอนเข้าบัญชี'), val(bank)]
+        ];
+        return {
+          pageSize: 'A4', pageMargins: [40, 40, 40, 56],
+          info: {title: 'ใบแจ้งเงินเดือน ' + plabel(s.period), author: CO.th, subject: docNo},
+          defaultStyle: {font: 'Sarabun', fontSize: 11, color: NAVY, lineHeight: 1.05},
+          footer: () => ({margin: [40, 0, 40, 0], stack: [
+            {canvas: [{type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 0.5, lineColor: LINE}]},
+            {columns: [{width: 'auto', text: 'เลขที่เอกสาร ' + docNo, color: GRAY, fontSize: 9, noWrap: true}, {width: '*', text: 'ออกโดยระบบ CSG Employee Portal · พิมพ์เมื่อ ' + printed, color: GRAY, fontSize: 9, alignment: 'right', noWrap: true}], margin: [0, 4, 0, 0]}
+          ]}),
+          content: [
+            {columns: [
+              {width: 46, table: {widths: [40], body: [[{text: 'CSG', bold: true, fontSize: 15, alignment: 'center', margin: [0, 9, 0, 9]}]]}, layout: {hLineWidth: () => 1.5, vLineWidth: () => 1.5, hLineColor: () => NAVY, vLineColor: () => NAVY}},
+              {width: '*', margin: [8, 3, 0, 0], stack: [{text: CO.th, bold: true, fontSize: 14}, {text: CO.en, color: GRAY, fontSize: 10, margin: [0, 2, 0, 0]}]},
+              {width: 150, alignment: 'right', margin: [0, 2, 0, 0], stack: [{text: 'ใบแจ้งเงินเดือน', bold: true, fontSize: 17}, {text: 'PAY SLIP', color: GRAY, fontSize: 10, characterSpacing: 2}]}
+            ]},
+            {text: CO.addr, color: GRAY, fontSize: 9.5, margin: [0, 8, 0, 6]},
+            {canvas: [{type: 'rect', x: 0, y: 0, w: 515, h: 3, color: NAVY}, {type: 'line', x1: 0, y1: 6.5, x2: 515, y2: 6.5, lineWidth: 1.2, lineColor: GOLD}]},
+            {margin: [0, 12, 0, 12], table: {widths: [70, '*', 70, '*'], body: info}, layout: 'noBorders'},
+            {columns: [
+              {width: 294, table: {headerRows: 1, widths: ['*', 52, 70], body: earnBody}, layout: Object.assign({fillColor: (i) => hdrFill(i)}, grid)},
+              {width: 209, table: {headerRows: 1, widths: ['*', 70], body: dedBody}, layout: Object.assign({fillColor: (i) => hdrFill(i)}, grid)}
+            ], columnGap: 12},
+            {margin: [0, 14, 0, 0], table: {widths: ['*', 'auto'], body: [[
+              {stack: [{text: 'รับสุทธิ', color: GRAY, fontSize: 10}, {text: '(' + bahtText(s.net) + ')', fontSize: 11, margin: [0, 2, 0, 0]}], margin: [10, 8, 0, 8]},
+              {text: [{text: pdfMoney(s.net), bold: true, fontSize: 21}, {text: ' บาท', fontSize: 11}], alignment: 'right', margin: [0, 8, 10, 8]}
+            ]]}, layout: {hLineWidth: () => 1, vLineWidth: () => 1, hLineColor: () => NAVY, vLineColor: () => NAVY}}
+          ]
+        };
+      }
+      let pdfReady = null;
+      const loadScript = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => no(new Error('โหลดไลบรารีไม่สำเร็จ')); document.head.appendChild(el); });
+      const toB64 = (buf) => { let b = '', u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 0x8000) b += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(b); };
+      async function fetchFont(name) {
+        for (const base of PDF_FONT_BASES) { try { const r = await fetch(base + name); if (r.ok) return toB64(await r.arrayBuffer()); } catch (e) {} }
+        throw new Error('โหลดฟอนต์ไม่สำเร็จ');
+      }
+      function preparePdf() {
+        if (!pdfReady) pdfReady = (async () => {
+          if (!window.pdfMake) await loadScript(PDF_LIB);
+          const [reg, bold] = await Promise.all([fetchFont(PDF_FONTS.regular), fetchFont(PDF_FONTS.bold)]);
+          window.pdfMake.vfs = {[PDF_FONTS.regular]: reg, [PDF_FONTS.bold]: bold};
+          window.pdfMake.fonts = {Sarabun: {normal: PDF_FONTS.regular, bold: PDF_FONTS.bold, italics: PDF_FONTS.regular, bolditalics: PDF_FONTS.bold}};
+        })().catch((e) => { pdfReady = null; throw e; });
+        return pdfReady;
+      }
+      async function saveBlob(blob, name) {
+        const file = new File([blob], name, {type: 'application/pdf'});
+        const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
+        if (standalone && navigator.canShare && navigator.canShare({files: [file]})) {
+          try { await navigator.share({files: [file], title: name}); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      async function downloadSlipPdf(i, btn) {
+        const cur = slipsOf(S.period), s = cur[i]; if (!s || btn.disabled) return;
+        const label = btn.innerHTML; btn.disabled = true; btn.textContent = 'กำลังสร้างไฟล์ PDF...';
+        try {
+          await preparePdf();
+          const prof = S.data.profile || {}, doc = buildSlipDoc(s, prof, i, cur.length);
+          const blob = await new Promise((ok) => window.pdfMake.createPdf(doc).getBlob(ok));
+          await saveBlob(blob, 'สลิปเงินเดือน_' + prof.id + '_' + s.period + (cur.length > 1 ? '_' + (i + 1) : '') + '.pdf');
+        } catch (err) { showToast('สร้างไฟล์ PDF ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่อีกครั้ง'); }
+        btn.disabled = false; btn.innerHTML = label;
       }
 
       /* ---------- เงินเบิก ---------- */
