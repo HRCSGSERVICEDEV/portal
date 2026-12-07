@@ -1116,14 +1116,20 @@
           await preparePdf();
           const d = s.d || {}, NAVY = '#1f3a5f', PALE = '#f1f4f8', LINE = '#c9d1db', GRAY = '#5b6675', pr = (S.data && S.data.profile) || {}, id = String(pr.id || '');
           const find = (arr, lab) => (arr || []).find((e) => e.label === lab);
+          const daily = Number(d.daily) || 0, fmtQ = (x) => String(+Number(x).toFixed(2));
           const mk = (labels, arr, earn) => {
             const extra = (arr || []).map((e) => e.label).filter((l) => labels.indexOf(l) < 0);
-            return labels.concat(extra).map((l) => { const e = find(arr, l), q = e && e.qty != null && e.qty !== '' ? Number(e.qty) : NaN, a = e ? Number(e.amount) || 0 : 0;
-              return {t: l, a, q: earn && !isNaN(q) ? String(rnd(q)) : '', u: earn && l === 'ค่าแรง 8 ชม.' && q > 0 ? m2(a / q) : ''}; });
+            return labels.concat(extra).map((l) => { const e = find(arr, l), a = e ? Number(e.amount) || 0 : 0;
+              let q = e && e.qty != null && e.qty !== '' ? Number(e.qty) : NaN, u = '';
+              if (earn && l === 'ค่าแรง 8 ชม.' && a > 0) {   /* ไฟล์ไม่มีคอลัมน์จำนวนวัน → คำนวณจากรายวัน (ยอดรวม ÷ รายวัน) */
+                if (!(q > 0) && daily > 0) q = a / daily;
+                u = daily > 0 ? m2(daily) : (q > 0 ? m2(a / q) : '');
+              }
+              return {t: l, a, q: earn && q > 0 ? fmtQ(q) : '', u}; });
           };
           const E = mk(SLIP_EARN, d.earn, true), D = mk(SLIP_DED, d.ded, false), n = Math.max(E.length, D.length);
           const wage = E.find((e) => e.t === 'ค่าแรง 8 ชม.'), ot = E.find((e) => e.t === 'ค่าล่วงเวลา');
-          if (wage && ot && wage.q && ot.a > 0) ot.q = wage.q;   /* จำนวนวัน/ชม. ของค่าล่วงเวลา = เท่ากับค่าแรง 8 ชม. */
+          if (wage && ot && wage.q) ot.q = wage.q;   /* จำนวนวัน/ชม. ของค่าล่วงเวลา = เท่ากับค่าแรง 8 ชม. เสมอ */
           while (E.length < n) E.push(null); while (D.length < n) D.push(null);
           const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1, 0, 1]});
           const R = (t) => ({text: t, alignment: 'right'}), C = (t) => ({text: t, alignment: 'center'});
@@ -1142,9 +1148,12 @@
           const periodTxt = 'ประจำงวดที่ ' + pm + '/' + py, rangeTxt = 'ระหว่างวันที่ 1-' + last + ' ' + TH_M[pm - 1] + ' ' + py;
           const sd = S.extra && /^\d{4}-\d{2}-\d{2}$/.test(S.extra.start || '') ? (+S.extra.start.slice(8) + ' ' + TH_S[+S.extra.start.slice(5, 7) - 1] + ' ' + (+S.extra.start.slice(0, 4) + 543)) : '';
           const docNo = 'PS-' + per.replace('-', '') + '-' + (/^\d+$/.test(id) ? id.padStart(5, '0') : id);
-          const lb = (t) => ({text: t, color: GRAY});
-          const info = [[lb('รหัสพนักงาน'), {text: id, bold: true}, lb('ชื่อ-นามสกุล'), {text: pr.name || S.name || '', bold: true}, lb('วันเริ่มงาน'), sd || '-']];
-          if (d.bank || d.acct) info.push([lb('ธนาคาร'), d.bank || '-', lb('เลขที่บัญชี'), {text: d.acct || '-', colSpan: 3}, {}, {}]);
+          const kv = (k, v) => [{text: k, color: GRAY}, {text: String(v == null ? '' : v), alignment: 'right'}];
+          const rightRows = [kv('ประจำงวดที่:', pm + '/' + py), kv('รอบเงินเดือน:', '1-' + last + ' ' + TH_M[pm - 1] + ' ' + py)];
+          if (d.bank) rightRows.push(kv('ธนาคาร:', d.bank));
+          if (d.acct) rightRows.push(kv('เลขที่บัญชี:', d.acct));
+          const leftStack = [{text: [{text: 'ชื่อ-นามสกุล (รหัส): ', color: GRAY}, {text: (pr.name || S.name || '') + (id ? ' (' + id + ')' : ''), bold: true}]}];
+          if (sd) leftStack.push({text: [{text: 'วันเริ่มงาน: ', color: GRAY}, sd], margin: [0, 3, 0, 0]});
           const head = [];
           if (logoData) head.push({image: logoData, width: 38, margin: [0, 0, 8, 0]});
           head.push({stack: [{text: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', bold: true, fontSize: 11, color: NAVY}, {text: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540  โทร. 02-125-7453', fontSize: 7, color: GRAY, margin: [0, 2, 0, 0]}]});
@@ -1155,7 +1164,7 @@
             content: [
               {columns: [{columns: head, width: '*'}, {text: 'ใบแจ้งเงินเดือน (PAY SLIP)', bold: true, fontSize: 10, color: NAVY, alignment: 'right', width: 150, margin: [0, 8, 0, 0]}]},
               {canvas: [{type: 'line', x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: NAVY}], margin: [0, 7, 0, 7]},
-              {table: {widths: [54, 56, 58, '*', 52, 70], body: info}, layout: lay, margin: [0, 0, 0, 8]},
+              {columns: [{width: '*', stack: leftStack, margin: [0, 14, 0, 0]}, {width: 190, table: {widths: [66, '*'], body: rightRows}, layout: {hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 1.5, paddingBottom: () => 1.5}}], margin: [0, 6, 0, 12]},
               {columns: [{width: 300, table: {widths: ['*', 46, 40, 58], body: earnBody}, layout: lay}, {width: '*', table: {widths: ['*', 62], body: dedBody}, layout: lay}], columnGap: 8},
               {table: {widths: ['*', 180], body: [[
                 {stack: [{text: periodTxt, bold: true, fontSize: 9, color: NAVY}, {text: '(' + rangeTxt + ')', color: GRAY, margin: [0, 1, 0, 0]}], fillColor: PALE},
