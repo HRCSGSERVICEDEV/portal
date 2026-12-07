@@ -1131,7 +1131,7 @@
           const wage = E.find((e) => e.t === 'ค่าแรง 8 ชม.'), ot = E.find((e) => e.t === 'ค่าล่วงเวลา');
           if (wage && ot && wage.q) ot.q = wage.q;   /* จำนวนวัน/ชม. ของค่าล่วงเวลา = เท่ากับค่าแรง 8 ชม. เสมอ */
           while (E.length < n) E.push(null); while (D.length < n) D.push(null);
-          const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1, 0, 1]});
+          const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1.5, 0, 1.5]});
           const R = (t) => ({text: t, alignment: 'right'}), C = (t) => ({text: t, alignment: 'center'});
           const earnBody = [[th('รายได้'), th('หน่วยละ', 'right'), th('ช.ม./วัน', 'center'), th('จำนวนรวม', 'right')]];
           const dedBody = [[th('รายการหัก'), th('จำนวนรวม', 'right')]];
@@ -1143,7 +1143,7 @@
           const tot = (t, al) => ({text: t, bold: true, fillColor: PALE, alignment: al || 'left'});
           earnBody.push([{text: 'รวมเงินได้', bold: true, fillColor: PALE, colSpan: 3}, {}, {}, tot(m2(s.gross), 'right')]);
           dedBody.push([tot('รวมรายการหัก'), tot(m2(s.ded), 'right')]);
-          const lay = {hLineColor: () => LINE, vLineColor: () => LINE, hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 2.5, paddingBottom: () => 2.5};
+          const lay = {hLineColor: () => LINE, vLineColor: () => LINE, hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 4.5, paddingBottom: () => 4.5};
           const per = String(s.period), py = +per.slice(0, 4), pm = +per.slice(5), last = new Date(py - 543, pm, 0).getDate();
           const periodTxt = 'ประจำงวดที่ ' + pm + '/' + py, rangeTxt = 'ระหว่างวันที่ 1-' + last + ' ' + TH_M[pm - 1] + ' ' + py;
           const sd = S.extra && /^\d{4}-\d{2}-\d{2}$/.test(S.extra.start || '') ? (+S.extra.start.slice(8) + ' ' + TH_S[+S.extra.start.slice(5, 7) - 1] + ' ' + (+S.extra.start.slice(0, 4) + 543)) : '';
@@ -1152,23 +1152,23 @@
           const rightRows = [kv('ประจำงวดที่:', pm + '/' + py), kv('รอบเงินเดือน:', '1-' + last + ' ' + TH_M[pm - 1] + ' ' + py)];
           if (d.bank) rightRows.push(kv('ธนาคาร:', d.bank));
           if (d.acct) rightRows.push(kv('เลขที่บัญชี:', d.acct));
-          const leftStack = [{text: [{text: 'ชื่อ-นามสกุล (รหัส): ', color: GRAY}, {text: (pr.name || S.name || '') + (id ? ' (' + id + ')' : ''), bold: true}]}];
+          const leftStack = [{text: [{text: 'รหัสพนักงาน: ', color: GRAY}, {text: id, bold: true}]}, {text: [{text: 'ชื่อ-นามสกุล: ', color: GRAY}, {text: pr.name || S.name || '', bold: true}], margin: [0, 3, 0, 0]}];
           if (sd) leftStack.push({text: [{text: 'วันเริ่มงาน: ', color: GRAY}, sd], margin: [0, 3, 0, 0]});
           const head = [];
           if (logoData) head.push({image: logoData, width: 38, margin: [0, 0, 8, 0]});
-          head.push({stack: [{text: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', bold: true, fontSize: 11, color: NAVY}, {text: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540  โทร. 02-125-7453', fontSize: 7, color: GRAY, margin: [0, 2, 0, 0]}]});
+          head.push({stack: [{text: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', bold: true, fontSize: 12, color: NAVY}, {text: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540  โทร. 02-125-7453', fontSize: 8, color: GRAY, margin: [0, 2, 0, 0]}]});
           const dd = {
-            pageSize: 'A4', pageMargins: [36, 36, 36, 50], defaultStyle: {font: 'Sarabun', fontSize: 8},
+            pageSize: 'A4', pageMargins: [36, 36, 36, 50], defaultStyle: {font: 'Sarabun', fontSize: 9},
             info: {title: 'ใบแจ้งเงินเดือน ' + (s.label || plabel(s.period))},
-            footer: () => ({margin: [36, 0, 36, 0], columns: [{text: 'เลขที่เอกสาร: ' + docNo, fontSize: 7, color: GRAY}, {text: 'เอกสารนี้ออกโดยระบบอัตโนมัติ', fontSize: 7, color: GRAY, alignment: 'right'}]}),
+            footer: () => ({margin: [36, 0, 36, 0], columns: [{text: 'เลขที่เอกสาร: ' + docNo, fontSize: 8, color: GRAY}, {text: 'เอกสารนี้ออกโดยระบบอัตโนมัติ', fontSize: 8, color: GRAY, alignment: 'right'}]}),
             content: [
-              {columns: [{columns: head, width: '*'}, {text: 'ใบแจ้งเงินเดือน (PAY SLIP)', bold: true, fontSize: 10, color: NAVY, alignment: 'right', width: 150, margin: [0, 8, 0, 0]}]},
+              {columns: [{columns: head, width: '*'}, {text: 'ใบแจ้งเงินเดือน (PAY SLIP)', bold: true, fontSize: 11, color: NAVY, alignment: 'right', width: 150, margin: [0, 8, 0, 0]}]},
               {canvas: [{type: 'line', x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: NAVY}], margin: [0, 7, 0, 7]},
               {columns: [{width: '*', stack: leftStack, margin: [0, 14, 0, 0]}, {width: 190, table: {widths: [66, '*'], body: rightRows}, layout: {hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 0, paddingTop: () => 1.5, paddingBottom: () => 1.5}}], margin: [0, 6, 0, 12]},
               {columns: [{width: 300, table: {widths: ['*', 46, 40, 58], body: earnBody}, layout: lay}, {width: '*', table: {widths: ['*', 62], body: dedBody}, layout: lay}], columnGap: 8},
               {table: {widths: ['*', 180], body: [[
-                {stack: [{text: periodTxt, bold: true, fontSize: 9, color: NAVY}, {text: '(' + rangeTxt + ')', color: GRAY, margin: [0, 1, 0, 0]}], fillColor: PALE},
-                {stack: [{text: 'เงินรับสุทธิ', color: '#fff', fontSize: 8}, {text: m2(s.net), bold: true, color: '#fff', fontSize: 11, alignment: 'right'}, {text: '(' + bahtText(s.net) + ')', color: '#dbe4f0', fontSize: 7, alignment: 'right'}], fillColor: NAVY}
+                {stack: [{text: periodTxt, bold: true, fontSize: 10, color: NAVY}, {text: '(' + rangeTxt + ')', color: GRAY, margin: [0, 1, 0, 0]}], fillColor: PALE},
+                {stack: [{text: 'เงินรับสุทธิ', color: '#fff', fontSize: 9}, {text: m2(s.net), bold: true, color: '#fff', fontSize: 12, alignment: 'right'}, {text: '(' + bahtText(s.net) + ')', color: '#dbe4f0', fontSize: 8, alignment: 'right'}], fillColor: NAVY}
               ]]}, layout: lay, margin: [0, 8, 0, 0]}
             ]
           };
