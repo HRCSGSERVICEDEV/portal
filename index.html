@@ -1097,40 +1097,71 @@
         return pdfReady;
       }
       const m2 = (n) => (Number(n) || 0).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+      /* จำนวนเงินเป็นตัวอักษรไทย เช่น 4,006 → สี่พันหกบาทถ้วน */
+      function bahtText(v) {
+        const N = ['', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'], U = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน'];
+        const six = (n, hi) => { let o = ''; const ds = String(n).padStart(6, '0').split('').map(Number);
+          for (let i = 0; i < 6; i++) { const d = ds[i], pos = 5 - i; if (!d) continue;
+            if (pos === 1) o += d === 1 ? 'สิบ' : d === 2 ? 'ยี่สิบ' : N[d] + 'สิบ';
+            else if (pos === 0) o += d === 1 && (n > 9 || hi) ? 'เอ็ด' : N[d];
+            else o += N[d] + U[pos]; }
+          return o; };
+        const th = (n) => { if (n === 0) return 'ศูนย์'; const m = Math.floor(n / 1e6), r = n % 1e6; return (m ? th(m) + 'ล้าน' : '') + (r ? six(r, m > 0) : ''); };
+        v = Math.round((Number(v) || 0) * 100); const bt = Math.floor(v / 100), st = v % 100;
+        return th(bt) + 'บาท' + (st ? th(st) + 'สตางค์' : 'ถ้วน');
+      }
       async function downloadSlip(s, btn) {
         const old = btn.textContent; btn.disabled = true; btn.textContent = 'กำลังสร้าง PDF...';
         try {
           await preparePdf();
-          const d = s.d || {}, BLUE = '#1e4f9c', PALE = '#eaf1fb', pr = (S.data && S.data.profile) || {};
+          const d = s.d || {}, NAVY = '#1f3a5f', PALE = '#f1f4f8', LINE = '#c9d1db', GRAY = '#5b6675', pr = (S.data && S.data.profile) || {}, id = String(pr.id || '');
           const find = (arr, lab) => (arr || []).find((e) => e.label === lab);
-          const mk = (labels, arr) => {
+          const mk = (labels, arr, earn) => {
             const extra = (arr || []).map((e) => e.label).filter((l) => labels.indexOf(l) < 0);
-            return labels.concat(extra).map((l) => { const e = find(arr, l); return {t: l + (e && e.qty ? ' (จำนวน ' + (isNaN(Number(e.qty)) ? e.qty : rnd(e.qty)) + ')' : ''), a: e ? Number(e.amount) || 0 : 0}; });
+            return labels.concat(extra).map((l) => { const e = find(arr, l), q = e && e.qty != null && e.qty !== '' ? Number(e.qty) : NaN, a = e ? Number(e.amount) || 0 : 0;
+              return {t: l, a, q: earn && !isNaN(q) ? String(rnd(q)) : '', u: earn && l === 'ค่าแรง 8 ชม.' && q > 0 ? m2(a / q) : ''}; });
           };
-          const E = mk(SLIP_EARN, d.earn), D = mk(SLIP_DED, d.ded), n = Math.max(E.length, D.length), body = [];
-          const hd = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: BLUE, alignment: al || 'left'});
-          body.push([hd('รายได้'), hd('จำนวนเงิน (บาท)', 'right'), hd('รายการหัก'), hd('จำนวนเงิน (บาท)', 'right')]);
-          for (let i = 0; i < n; i++) body.push([E[i] ? E[i].t : '', E[i] ? {text: m2(E[i].a), alignment: 'right'} : '', D[i] ? D[i].t : '', D[i] ? {text: m2(D[i].a), alignment: 'right'} : '']);
-          const tt = (t, al) => ({text: t, bold: true, fillColor: PALE, alignment: al || 'left'});
-          body.push([tt('รวมรายได้'), tt(m2(s.gross), 'right'), tt('รวมรายการหัก'), tt(m2(s.ded), 'right')]);
+          const E = mk(SLIP_EARN, d.earn, true), D = mk(SLIP_DED, d.ded, false), n = Math.max(E.length, D.length);
+          while (E.length < n) E.push(null); while (D.length < n) D.push(null);
+          const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1, 0, 1]});
+          const R = (t) => ({text: t, alignment: 'right'}), C = (t) => ({text: t, alignment: 'center'});
+          const earnBody = [[th('รายได้'), th('หน่วยละ', 'right'), th('ช.ม./วัน', 'center'), th('จำนวนรวม', 'right')]];
+          const dedBody = [[th('รายการหัก'), th('จำนวนรวม', 'right')]];
+          for (let i = 0; i < n; i++) {
+            const e = E[i], x = D[i];
+            earnBody.push(e ? [e.t, R(e.u), C(e.q), R(m2(e.a))] : ['\u00a0', '', '', '']);
+            dedBody.push(x ? [x.t, R(m2(x.a))] : ['\u00a0', '']);
+          }
+          const tot = (t, al) => ({text: t, bold: true, fillColor: PALE, alignment: al || 'left'});
+          earnBody.push([{text: 'รวมเงินได้', bold: true, fillColor: PALE, colSpan: 3}, {}, {}, tot(m2(s.gross), 'right')]);
+          dedBody.push([tot('รวมรายการหัก'), tot(m2(s.ded), 'right')]);
+          const lay = {hLineColor: () => LINE, vLineColor: () => LINE, hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingLeft: () => 5, paddingRight: () => 5, paddingTop: () => 2.5, paddingBottom: () => 2.5};
+          const per = String(s.period), py = +per.slice(0, 4), pm = +per.slice(5), last = new Date(py - 543, pm, 0).getDate();
+          const periodTxt = 'ประจำงวดที่ ' + pm + '/' + py, rangeTxt = 'ระหว่างวันที่ 1-' + last + ' ' + TH_M[pm - 1] + ' ' + py;
+          const sd = S.extra && /^\d{4}-\d{2}-\d{2}$/.test(S.extra.start || '') ? (+S.extra.start.slice(8) + ' ' + TH_S[+S.extra.start.slice(5, 7) - 1] + ' ' + (+S.extra.start.slice(0, 4) + 543)) : '';
+          const docNo = 'PS-' + per.replace('-', '') + '-' + (/^\d+$/.test(id) ? id.padStart(5, '0') : id);
+          const lb = (t) => ({text: t, color: GRAY});
+          const info = [[lb('รหัสพนักงาน'), {text: id, bold: true}, lb('ชื่อ-นามสกุล'), {text: pr.name || S.name || '', bold: true}, lb('วันเริ่มงาน'), sd || '-']];
+          if (d.bank || d.acct) info.push([lb('ธนาคาร'), d.bank || '-', lb('เลขที่บัญชี'), {text: d.acct || '-', colSpan: 3}, {}, {}]);
           const head = [];
-          if (logoData) head.push({image: logoData, width: 46, margin: [0, 0, 10, 0]});
-          head.push({stack: [{text: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', bold: true, fontSize: 12, color: BLUE}, {text: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540  โทร. 02-125-7453', fontSize: 8, color: '#475569', margin: [0, 2, 0, 0]}]});
+          if (logoData) head.push({image: logoData, width: 38, margin: [0, 0, 8, 0]});
+          head.push({stack: [{text: 'บริษัท รักษาความปลอดภัย แคร์ ซิสเท็ม โกรว์ จำกัด', bold: true, fontSize: 11, color: NAVY}, {text: '89 หมู่ที่ 18 ถ.เทพารักษ์ ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540  โทร. 02-125-7453', fontSize: 7, color: GRAY, margin: [0, 2, 0, 0]}]});
           const dd = {
-            pageSize: 'A4', pageMargins: [36, 40, 36, 40], defaultStyle: {font: 'Sarabun', fontSize: 9},
-            info: {title: 'สลิปเงินเดือน ' + (s.label || plabel(s.period))},
+            pageSize: 'A4', pageMargins: [36, 36, 36, 50], defaultStyle: {font: 'Sarabun', fontSize: 8},
+            info: {title: 'ใบแจ้งเงินเดือน ' + (s.label || plabel(s.period))},
+            footer: () => ({margin: [36, 0, 36, 0], columns: [{text: 'เลขที่เอกสาร: ' + docNo, fontSize: 7, color: GRAY}, {text: 'เอกสารนี้ออกโดยระบบอัตโนมัติ', fontSize: 7, color: GRAY, alignment: 'right'}]}),
             content: [
-              {columns: head, columnGap: 0},
-              {canvas: [{type: 'line', x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1.5, lineColor: BLUE}], margin: [0, 8, 0, 8]},
-              {text: 'ใบแจ้งเงินเดือน / PAY SLIP', bold: true, fontSize: 13, color: BLUE, alignment: 'center'},
-              {text: 'ประจำงวด ' + (s.label || plabel(s.period)), alignment: 'center', margin: [0, 2, 0, 10]},
-              {columns: [{text: [{text: 'ชื่อ-นามสกุล: ', bold: true}, pr.name || S.name || '']}, {text: [{text: 'รหัสพนักงาน: ', bold: true}, String(pr.id || '')], alignment: 'right'}], margin: [0, 0, 0, 8]},
-              {table: {headerRows: 1, widths: ['*', 70, '*', 70], body}, layout: {hLineColor: () => '#cbd5e1', vLineColor: () => '#cbd5e1', hLineWidth: () => 0.5, vLineWidth: () => 0.5, paddingTop: () => 3, paddingBottom: () => 3}},
-              {table: {widths: ['*', 140], body: [[{text: 'รับสุทธิ (บาท)', bold: true, fontSize: 12, color: '#fff', fillColor: BLUE}, {text: m2(s.net), bold: true, fontSize: 12, color: '#fff', fillColor: BLUE, alignment: 'right'}]]}, layout: 'noBorders', margin: [0, 8, 0, 0]},
-              (d.bank || d.acct) ? {text: 'โอนเข้า: ' + (d.bank || '') + ' ' + (d.acct || ''), fontSize: 8, color: '#475569', margin: [0, 8, 0, 0]} : ''
+              {columns: [{columns: head, width: '*'}, {text: 'ใบแจ้งเงินเดือน (PAY SLIP)', bold: true, fontSize: 10, color: NAVY, alignment: 'right', width: 150, margin: [0, 8, 0, 0]}]},
+              {canvas: [{type: 'line', x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: NAVY}], margin: [0, 7, 0, 7]},
+              {table: {widths: [54, 56, 58, '*', 52, 70], body: info}, layout: lay, margin: [0, 0, 0, 8]},
+              {columns: [{width: 300, table: {widths: ['*', 46, 40, 58], body: earnBody}, layout: lay}, {width: '*', table: {widths: ['*', 62], body: dedBody}, layout: lay}], columnGap: 8},
+              {table: {widths: ['*', 180], body: [[
+                {stack: [{text: periodTxt, bold: true, fontSize: 9, color: NAVY}, {text: '(' + rangeTxt + ')', color: GRAY, margin: [0, 1, 0, 0]}], fillColor: PALE},
+                {stack: [{text: 'เงินรับสุทธิ', color: '#fff', fontSize: 8}, {text: m2(s.net), bold: true, color: '#fff', fontSize: 11, alignment: 'right'}, {text: '(' + bahtText(s.net) + ')', color: '#dbe4f0', fontSize: 7, alignment: 'right'}], fillColor: NAVY}
+              ]]}, layout: lay, margin: [0, 8, 0, 0]}
             ]
           };
-          window.pdfMake.createPdf(dd).download('payslip_' + String(pr.id || 'me') + '_' + s.period + '.pdf');
+          window.pdfMake.createPdf(dd).download('payslip_' + (id || 'me') + '_' + s.period + '.pdf');
         } catch (err) { showToast(msg(err) || 'สร้าง PDF ไม่สำเร็จ'); }
         btn.disabled = false; btn.textContent = old;
       }
