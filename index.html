@@ -710,8 +710,8 @@
       const IN_GAS = !!(window.google && google.script && google.script.run);
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
-      const QUIET = {myBanners: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBanners: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
+      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -1175,7 +1175,7 @@
           while (E.length < n) E.push(null); while (D.length < n) D.push(null);
           const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1.5, 0, 1.5]});
           const R = (t) => ({text: t, alignment: 'right'}), C = (t) => ({text: t, alignment: 'center'});
-          const earnBody = [[th('รายได้'), th('หน่วยละ', 'right'), th('ช.ม./วัน', 'center'), th('จำนวนรวม', 'right')]];
+          const earnBody = [[th('รายได้'), th('หน่วยละ', 'right'), th('จำนวน', 'center'), th('จำนวนรวม', 'right')]];
           const dedBody = [[th('รายการหัก'), th('จำนวนรวม', 'right')]];
           for (let i = 0; i < n; i++) {
             const e = E[i], x = D[i];
@@ -1571,7 +1571,7 @@
          ปิด = ซ่อนจนกว่าจะเปิดพอร์ทัลรอบใหม่ (sessionStorage) · ติ๊ก "ไม่ต้องแสดงอีก" แล้วปิด = ซ่อนถาวรของประกาศนั้นบนอุปกรณ์นี้ (localStorage)
          ประกาศที่หมดอายุ/ถูกยกเลิกที่เซิร์ฟเวอร์จะไม่ถูกส่งมาอีก และระบบล้างรายการที่จำไว้ของประกาศเหล่านั้นให้เอง */
       const Ann = (() => {
-        let q = [], i = 0, uid = 'u';
+        let q = [], i = 0, uid = 'u'; const imgMem = {};
         const offKey = () => 'csg_ann_off_' + uid, sesKey = () => 'csg_ann_ses_' + uid;
         const rd = (st, k) => { try { const o = JSON.parse(st.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
         const wr = (st, k, o) => { try { st.setItem(k, JSON.stringify(o)); } catch (e) {} };
@@ -1585,7 +1585,13 @@
           const end = b.ends ? new Date(b.ends) : null;
           $('annUntil').textContent = end && !isNaN(end) ? 'ประกาศนี้แสดงถึง ' + thDate(end.toLocaleDateString('en-CA', {timeZone: 'Asia/Bangkok'})) : '';
           img.onerror = () => { wrap.hidden = true; };
-          if (/^https:\/\//.test(b.image || '')) { img.src = b.image; wrap.hidden = false; } else { wrap.hidden = true; img.removeAttribute('src'); }
+          if (/^https:\/\//.test(b.image || '')) { img.src = b.image; wrap.hidden = false; }
+          else if (b.hasImg) {   /* รูปส่วนตัวใน Drive: ขอผ่านระบบหลังบ้าน (ใช้ได้แม้ห้ามแชร์สาธารณะ) */
+            img.removeAttribute('src'); wrap.hidden = true;
+            const show = (d) => { if (q[i] === b && d) { img.src = d; wrap.hidden = false; } };
+            if (imgMem[b.id]) show(imgMem[b.id]);
+            else run('myBannerImage', S.token, b.id).then((d) => { imgMem[b.id] = d; show(d); }).catch(() => {});
+          } else { wrap.hidden = true; img.removeAttribute('src'); }
           $('annNever').checked = false;
           const left = q.length - i - 1;
           $('annOk').textContent = left > 0 ? 'ถัดไป' : 'ปิด';
