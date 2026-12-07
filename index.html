@@ -1122,6 +1122,8 @@
               return {t: l, a, q: earn && !isNaN(q) ? String(rnd(q)) : '', u: earn && l === 'ค่าแรง 8 ชม.' && q > 0 ? m2(a / q) : ''}; });
           };
           const E = mk(SLIP_EARN, d.earn, true), D = mk(SLIP_DED, d.ded, false), n = Math.max(E.length, D.length);
+          const wage = E.find((e) => e.t === 'ค่าแรง 8 ชม.'), ot = E.find((e) => e.t === 'ค่าล่วงเวลา');
+          if (wage && ot && wage.q && ot.a > 0) ot.q = wage.q;   /* จำนวนวัน/ชม. ของค่าล่วงเวลา = เท่ากับค่าแรง 8 ชม. */
           while (E.length < n) E.push(null); while (D.length < n) D.push(null);
           const th = (t, al) => ({text: t, bold: true, color: '#fff', fillColor: NAVY, alignment: al || 'left', margin: [0, 1, 0, 1]});
           const R = (t) => ({text: t, alignment: 'right'}), C = (t) => ({text: t, alignment: 'center'});
