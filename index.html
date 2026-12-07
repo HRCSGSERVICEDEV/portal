@@ -394,6 +394,29 @@
       @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
       @keyframes pop { from { opacity: 0; transform: scale(.94) translateY(10px); } to { opacity: 1; transform: none; } }
       @keyframes shimmer { to { background-position: -200% 0; } }
+      /* ---------- ประกาศหน้าแรก (ป๊อปอัพ) ---------- */
+      .ann-pop { position: fixed; inset: 0; z-index: 450; display: grid; place-items: center; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(14,23,38,.6); backdrop-filter: blur(5px); opacity: 0; transition: opacity .2s ease; }
+      .ann-pop.show { opacity: 1; }
+      .ann-card { position: relative; display: flex; width: 100%; max-width: 440px; max-height: 100%; flex-direction: column; overflow: hidden; border-radius: 24px; background: #fff; box-shadow: 0 30px 70px rgba(10,18,32,.4); transform: translateY(14px) scale(.96); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+      .ann-pop.show .ann-card { transform: none; }
+      .ann-card.important { box-shadow: 0 0 0 3px #f6b49c, 0 30px 70px rgba(10,18,32,.4); }
+      .ann-x { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 50%; background: rgba(15,23,42,.55); color: #fff; font-size: 22px; line-height: 1; }
+      .ann-img { flex: none; background: #eef2f6; }
+      .ann-img img { display: block; width: 100%; max-height: 46vh; object-fit: contain; }
+      .ann-main { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 6px; -webkit-overflow-scrolling: touch; }
+      .ann-badge { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 11px; border-radius: 99px; background: var(--green-soft); color: #236a5b; font-size: 11.5px; font-weight: 700; }
+      .ann-badge .icon { width: 14px; height: 14px; }
+      .ann-card.important .ann-badge { background: #fff0e9; color: #c2410c; }
+      .ann-main h3 { margin: 0 0 8px; font-size: 19px; line-height: 1.4; letter-spacing: -.01em; }
+      .ann-text { margin: 0; color: #475569; font-size: 14px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; }
+      .ann-until { margin: 12px 0 0; color: var(--muted); font-size: 11.5px; }
+      .ann-foot { flex: none; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px) * 0); border-top: 1px solid #f1f5f9; }
+      .ann-never { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: #475569; font-size: 13px; cursor: pointer; user-select: none; }
+      .ann-never input { width: 20px; height: 20px; flex: none; accent-color: var(--green); }
+      .ann-btns { display: flex; align-items: center; gap: 10px; }
+      .ann-btns .primary-btn { flex: 1; width: auto; }
+      .ann-skip { padding: 10px 6px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+      .ann-count { margin: 0 0 8px; color: var(--muted); font-size: 11.5px; text-align: center; }
       .modal { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 18px; background: rgba(14,23,38,.55); backdrop-filter: blur(5px); opacity: 0; transition: opacity .18s ease; }
       .modal.show { opacity: 1; }
       .modal-card { width: 100%; max-width: 420px; max-height: 90vh; overflow: auto; padding: 26px 22px 20px; border-radius: 24px; background: #fff; box-shadow: 0 30px 70px rgba(10,18,32,.38); text-align: center; transform: translateY(12px) scale(.96); transition: transform .24s cubic-bezier(.2,.8,.2,1); }
@@ -610,6 +633,24 @@
       <button class="bn" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
     </nav>
 
+    <!-- ===== ประกาศหน้าแรก (ป๊อปอัพ) ===== -->
+    <div class="ann-pop" id="annPop" hidden>
+      <div class="ann-card" id="annCard" role="dialog" aria-modal="true" aria-labelledby="annTitle">
+        <button type="button" class="ann-x" id="annX" aria-label="ปิดประกาศ">&times;</button>
+        <div class="ann-img" id="annImgWrap" hidden><img id="annImg" alt="" referrerpolicy="no-referrer" /></div>
+        <div class="ann-main">
+          <span class="ann-badge" id="annBadge"></span>
+          <h3 id="annTitle"></h3>
+          <p class="ann-text" id="annText"></p>
+          <p class="ann-until" id="annUntil"></p>
+        </div>
+        <div class="ann-foot">
+          <p class="ann-count" id="annCount" hidden></p>
+          <label class="ann-never"><input type="checkbox" id="annNever" /> ไม่ต้องแสดงประกาศนี้อีก</label>
+          <div class="ann-btns"><button type="button" class="ann-skip" id="annSkip" hidden>ปิดทั้งหมด</button><button type="button" class="primary-btn" id="annOk">ปิด</button></div>
+        </div>
+      </div>
+    </div>
     <div class="modal" id="modal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
         <div class="modal-ic info" id="mIcon"></div>
@@ -669,8 +710,8 @@
       const IN_GAS = !!(window.google && google.script && google.script.run);
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
-      const QUIET = {myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const QUIET = {myBanners: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
+      const READS = {myBanners: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -819,6 +860,7 @@
 
       /* ---------- auth ---------- */
       function toLogin(reason) {
+        try { Ann.close(); } catch (e) {}
         S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
@@ -912,7 +954,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview');
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview'); loadBanners(boot);
       }
 
       /* ---------- months ---------- */
@@ -1525,6 +1567,71 @@
           return false;
         }
       }
+      /* ---------- ประกาศหน้าแรก (ป๊อปอัพ) ----------
+         ปิด = ซ่อนจนกว่าจะเปิดพอร์ทัลรอบใหม่ (sessionStorage) · ติ๊ก "ไม่ต้องแสดงอีก" แล้วปิด = ซ่อนถาวรของประกาศนั้นบนอุปกรณ์นี้ (localStorage)
+         ประกาศที่หมดอายุ/ถูกยกเลิกที่เซิร์ฟเวอร์จะไม่ถูกส่งมาอีก และระบบล้างรายการที่จำไว้ของประกาศเหล่านั้นให้เอง */
+      const Ann = (() => {
+        let q = [], i = 0, uid = 'u';
+        const offKey = () => 'csg_ann_off_' + uid, sesKey = () => 'csg_ann_ses_' + uid;
+        const rd = (st, k) => { try { const o = JSON.parse(st.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+        const wr = (st, k, o) => { try { st.setItem(k, JSON.stringify(o)); } catch (e) {} };
+        const isOpen = () => !$('annPop').hidden;
+        function render() {
+          const b = q[i]; if (!b) return close();
+          const imp = b.level === 'important', wrap = $('annImgWrap'), img = $('annImg');
+          $('annCard').classList.toggle('important', imp);
+          $('annBadge').innerHTML = '<svg class="icon" viewBox="0 0 24 24"><use href="#' + (imp ? 'i-alert' : 'i-megaphone') + '"></use></svg>' + (imp ? 'ประกาศสำคัญ' : 'ประกาศ');
+          $('annTitle').textContent = b.title; $('annText').textContent = b.body || ''; $('annText').hidden = !b.body;
+          const end = b.ends ? new Date(b.ends) : null;
+          $('annUntil').textContent = end && !isNaN(end) ? 'ประกาศนี้แสดงถึง ' + thDate(end.toLocaleDateString('en-CA', {timeZone: 'Asia/Bangkok'})) : '';
+          img.onerror = () => { wrap.hidden = true; };
+          if (/^https:\/\//.test(b.image || '')) { img.src = b.image; wrap.hidden = false; } else { wrap.hidden = true; img.removeAttribute('src'); }
+          $('annNever').checked = false;
+          const left = q.length - i - 1;
+          $('annOk').textContent = left > 0 ? 'ถัดไป' : 'ปิด';
+          $('annSkip').hidden = left < 1; $('annCount').hidden = q.length < 2; $('annCount').textContent = 'ประกาศ ' + (i + 1) + ' จาก ' + q.length;
+          const m = document.querySelector('.ann-main'); if (m) m.scrollTop = 0;
+          if (!isOpen()) {
+            $('annPop').hidden = false; document.documentElement.style.overflow = 'hidden';
+            requestAnimationFrame(() => { $('annPop').classList.add('show'); $('annOk').focus({preventScroll: true}); });
+          }
+        }
+        function close() {
+          $('annPop').classList.remove('show'); document.documentElement.style.overflow = '';
+          setTimeout(() => { if (!$('annPop').classList.contains('show')) $('annPop').hidden = true; }, 220);
+        }
+        function dismiss(all) {
+          const b = q[i]; if (!b) return close();
+          if (all) {
+            const o = rd(sessionStorage, sesKey()); q.slice(i).forEach((x) => { o[x.id] = 1; }); wr(sessionStorage, sesKey(), o); i = q.length;
+          } else if ($('annNever').checked) { const o = rd(localStorage, offKey()); o[b.id] = 1; wr(localStorage, offKey(), o); i++; }
+          else { const o = rd(sessionStorage, sesKey()); o[b.id] = 1; wr(sessionStorage, sesKey(), o); i++; }
+          if (i < q.length) render(); else close();
+        }
+        function start(list) {
+          if (!Array.isArray(list)) return;
+          uid = (S.data && S.data.profile && S.data.profile.id) || S.name || 'u';
+          const live = {}; list.forEach((b) => { live[b.id] = 1; });
+          const off = rd(localStorage, offKey()); let ch = false;
+          Object.keys(off).forEach((k) => { if (!live[k]) { delete off[k]; ch = true; } });   // ล้างรายการของประกาศที่หมดอายุแล้ว
+          if (ch) wr(localStorage, offKey(), off);
+          const ses = rd(sessionStorage, sesKey());
+          q = list.filter((b) => b && b.id && b.title && !off[b.id] && !ses[b.id]); i = 0;
+          if (q.length) setTimeout(() => { if (S.token && q.length && !isOpen()) render(); }, 700);
+        }
+        $('annOk').addEventListener('click', () => dismiss(false));
+        $('annX').addEventListener('click', () => dismiss(false));
+        $('annSkip').addEventListener('click', () => dismiss(true));
+        $('annPop').addEventListener('mousedown', (e) => { if (e.target === $('annPop')) dismiss(false); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) dismiss(false); });
+        return {start, close: () => { q = []; i = 0; if (isOpen()) close(); }};
+      })();
+      async function loadBanners(boot) {
+        let l = boot && boot.banners;
+        if (!Array.isArray(l)) { try { l = await run('myBanners', S.token); } catch (e) { return; } }   /* backend รุ่นเก่ายังไม่มี myBanners → ข้ามเงียบ ๆ */
+        if (S.token) Ann.start(l);
+      }
+
       (async function boot() {
         const init = readLineReturn(), ok = await restore();
         if (init.code && init.state) return handleLineReturn(init, ok);
