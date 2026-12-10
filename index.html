@@ -1304,9 +1304,14 @@
         if (i.status === 'open') h += '<div class="notice good" style="margin-top:12px">รอบที่เปิดรับ ' + rkLabel(rd.openDate + '_' + rd.closeDate) + (rd.payDate ? '<br>จ่ายเงิน ' + thDate(rd.payDate) : '') + (rd.note ? '<br>' + esc(rd.note) : '') + '<br>ส่งได้ 1 ครั้งต่อรอบ · เบิกได้ไม่เกิน ' + baht(r.showMax || r.max) + ' ต่อสัปดาห์</div>';
         else if (i.status === 'upcoming') h += '<div class="notice">ขณะนี้ไม่อยู่ในรอบที่เปิดรับเบิก<br>รอบถัดไปเปิดรับ ' + rkLabel(rd.openDate + '_' + rd.closeDate) + '</div>';
         else h += '<div class="notice">ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ</div>';
-        if (r.canRequest) {
+        if (r.needSite) {
+          h += '<div class="notice" style="margin-top:12px">กรุณาเลือกหน่วยงานประจำของคุณก่อน จึงจะแจ้งเบิกได้ (เลือกครั้งเดียว)</div>' +
+            (r.units.length ? '<form id="siteForm" style="margin-top:16px"><label class="field"><span>หน่วยงานประจำ</span><select id="siteSel" required><option value="">— เลือกหน่วยงาน —</option>' +
+              r.units.map((u) => '<option value="' + esc(u) + '">' + esc(u) + '</option>').join('') + '</select></label><button class="primary-btn" id="siteBtn">ยืนยันหน่วยงาน</button></form>'
+              : '<div class="notice">ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อผู้ดูแลระบบ</div>');
+        } else if (r.canRequest) {
           h += '<form id="reqForm" style="margin-top:16px">' +
-            '<label class="field"><span>หน่วยงานประจำ</span><input id="reqUnit" list="reqUnits" value="' + esc(r.site) + '" autocomplete="off" required /><datalist id="reqUnits">' + r.units.map((u) => '<option value="' + esc(u) + '">').join('') + '</datalist></label>' +
+            '<label class="field"><span>หน่วยงานประจำ</span><input value="' + esc(r.site) + '" readonly /></label>' +
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input value="' + esc(r.name) + '" readonly /></label>' +
             '<label class="field"><span>จำนวนเงิน (บาท)</span><input id="reqAmt" type="number" inputmode="decimal" min="1" max="' + r.max + '" step="any" required placeholder="เช่น 1000" /></label>' +
@@ -1316,10 +1321,21 @@
           (r.list.length ? '<div class="list">' + r.list.map(rqItem).join('') + '</div>'
           : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อแจ้งเบิก รายการจะแสดงที่นี่</span></div>') + '</article>';
         $('reqBox').innerHTML = h;
+        const sf = $('siteForm');
+        if (sf) sf.addEventListener('submit', async (e) => {
+          e.preventDefault(); if (!$('siteSel').value) return showToast('กรุณาเลือกหน่วยงาน');
+          const done = busy($('siteBtn'), 'กำลังบันทึก...');
+          try {
+            const x = await run('setMySite', S.token, $('siteSel').value);
+            if (S.data && S.data.profile) S.data.profile.site = x.site;
+            const sb = $('sbSite'); if (sb && S.data && S.data.profile) sb.textContent = [S.data.profile.id, x.site].filter(Boolean).join(' · ');
+            showToast('บันทึกหน่วยงานแล้ว'); await loadRequest();
+          } catch (err) { showToast(msg(err)); done(); }
+        });
         const f = $('reqForm');
         if (f) f.addEventListener('submit', async (e) => {
           e.preventDefault(); const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
-          try { await run('submitAdvance', S.token, $('reqUnit').value, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest(); }
+          try { await run('submitAdvance', S.token, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest(); }
           catch (err) { showToast(msg(err)); done(); }
         });
         $('reqBox').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', async () => {
