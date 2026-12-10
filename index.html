@@ -628,7 +628,7 @@
       <button class="bn active" data-page="overview"><svg class="icon"><use href="#i-home"></use></svg><span>ภาพรวม</span></button>
       <button class="bn" data-page="payslip"><svg class="icon"><use href="#i-wallet"></use></svg><span>สลิป</span></button>
       <button class="bn" data-page="advance"><svg class="icon"><use href="#i-cash"></use></svg><span>เงินเบิก</span></button>
-      <button class="bn soon" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>แจ้งเบิก</span></button>
+      <button class="bn" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>แจ้งเบิก</span></button>
       <button class="bn" data-page="time"><svg class="icon"><use href="#i-clock"></use></svg><span>วันทำงาน</span></button>
       <button class="bn" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
     </nav>
@@ -711,7 +711,7 @@
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -851,8 +851,8 @@
         const t0 = performance.now(), D = 800;
         (function f(t) { const k = Math.min(1, (t - t0) / D); el.textContent = baht(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); })(t0);
       }
-      /* ระบบแจ้งเบิก: เปิด/ปิดจากเซิร์ฟเวอร์ (ADVANCE_ENABLED ใน code.gs) — ยังไม่รู้ค่า = ถือว่าปิด */
-      const advOn = () => !!(S.extra && S.extra.advance === true);
+      /* ระบบแจ้งเบิก: เปิด/ปิดจากเซิร์ฟเวอร์ (ADVANCE_ENABLED ใน code.gs) — ปิดเฉพาะเมื่อเซิร์ฟเวอร์ตอบ false (เซิร์ฟเวอร์ตรวจซ้ำตอนส่งคำขออยู่แล้ว) */
+      const advOn = () => !(S.extra && S.extra.advance === false);
       function updateSoon() { const b = document.querySelector('.bn[data-page="request"]'); if (b) b.classList.toggle('soon', !advOn()); }
       function showDev() {
         return modal({kind: 'tool', title: 'ระบบอยู่ระหว่างพัฒนา', html: '<p class="center">ระบบแจ้งเบิกเงินล่วงหน้าอยู่ระหว่างการพัฒนา<br>ขออภัยในความไม่สะดวก</p>', actions: [{label: 'รับทราบ', value: true, primary: true}]});
@@ -861,7 +861,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
-        S.token = ''; S.data = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -1033,6 +1033,7 @@
         render();
         window.scrollTo(0, 0);
         if (page === 'request') loadRequest();
+        if (page === 'advance') loadBook();
         if (page === 'docs') loadDocs();
         if (page === 'devices') loadDevices();
       }
@@ -1239,7 +1240,7 @@
       }
       function renderAdvance() {
         const box = $('advBox'), periods = [...new Set(S.data.slips.map((s) => s.period))].sort().reverse();
-        if (!periods.length) { box.innerHTML = '<article class="card panel"><div class="empty"><b>รออัพเดท</b><span>ยังไม่มีข้อมูลเงินเบิก</span></div></article>'; return; }
+        if (!periods.length) { box.innerHTML = bookCard() + '<article class="card panel"><div class="empty"><b>รออัพเดท</b><span>ยังไม่มีข้อมูลเงินเบิกจากไฟล์เงินเดือน</span></div></article>'; return; }
         const cur = slipsOf(S.period), a = advOf(cur);
         let h = '';
         if (!cur.length) h += '<article class="card panel"><div class="empty"><b>รออัพเดท</b><span>ยังไม่มีข้อมูลเงินเบิกของ' + plabel(S.period) + '</span></div></article>';
@@ -1252,7 +1253,22 @@
         }
         h += '<article class="card panel"><h2>ประวัติเงินเบิกย้อนหลัง</h2><div class="list">' +
           periods.map((p) => { const x = advOf(slipsOf(p)); return '<div class="li"><div class="li-l"><b>' + plabel(p) + '</b><small>ล่วงหน้า ' + baht(x.adv) + ' · ย่อย ' + baht(x.small) + '</small></div><div class="li-r">' + baht(x.total) + '</div></div>'; }).join('') + '</div></article>';
-        box.innerHTML = h;
+        box.innerHTML = bookCard() + h;
+      }
+      /* รายการที่อนุมัติผ่านการแจ้งเบิก (แยกตามเดือนที่แอดมินกำหนด) — แสดงแยกจากยอดหักในไฟล์เงินเดือน ไม่นำมาบวกกัน */
+      function bookCard() {
+        const l = S.book, head = '<article class="card panel"><h2>เงินเบิกที่อนุมัติ</h2><p class="panel-sub">จากการแจ้งเบิก แยกตามเดือนของรายการ</p>';
+        if (!l) return head + '<div class="loading">กำลังโหลด...</div></article>';
+        if (!l.length) return head + '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อคำขอได้รับอนุมัติ รายการจะแสดงที่นี่</span></div></article>';
+        const by = {}; l.forEach((x) => (by[x.period] = by[x.period] || []).push(x));
+        return head + Object.keys(by).sort().reverse().map((p) => '<p class="sec-title">' + plabel(p) + ' · รวม ' + baht(by[p].reduce((a, x) => a + x.amount, 0)) + '</p><div class="list">' +
+          by[p].map((x) => '<div class="li"><div class="li-l"><b>เบิกล่วงหน้า</b><small>แจ้งเมื่อ ' + thDShort(x.at) + (x.payDate ? ' · จ่าย ' + thDShort(x.payDate) : '') + '</small></div><div class="li-r">' + baht(x.amount) + '</div></div>').join('') + '</div>').join('') + '</article>';
+      }
+      async function loadBook() {
+        const tk = S.token;
+        try { const l = await run('myAdvanceBook', tk); if (S.token !== tk) return; S.book = l; }
+        catch (err) { if (!S.book) S.book = []; showToast(msg(err)); }
+        if (S.page === 'advance') renderAdvance();
       }
 
       /* ---------- วันทำงานย้อนหลัง ---------- */
@@ -1294,24 +1310,53 @@
         const row = (l, v) => (v ? '<div class="row"><span>' + l + '</span><span>' + v + '</span></div>' : '');
         return '<details class="rq"><summary><span class="rq-main"><span class="rq-amt">' + baht(x.amount) + '</span><span class="rq-sub">' + thDShort(x.at) + ' · ' + esc(x.unit) + '</span></span>' +
           '<span class="tag ' + (RTAG[x.status] || 'off') + '">' + esc(x.status) + '</span><svg class="icon rq-arrow"><use href="#i-down"></use></svg></summary>' +
-          '<div class="rq-body">' + row('หน่วยงาน', esc(x.unit)) + row('จำนวนเงิน', baht(x.amount)) + row('แจ้งเมื่อ', thDT(x.at)) + row('รอบเบิก', rkLabel(x.roundKey)) +
+          '<div class="rq-body">' + row('หน่วยงาน', esc(x.unit)) + row('จำนวนเงิน', baht(x.amount)) + row('แจ้งเมื่อ', thDT(x.at)) + row('รอบเบิก', rkLabel(x.roundKey)) + row('วันจ่ายเงิน', x.payDate ? thDate(x.payDate) : '') + row('รายการของเดือน', x.period ? plabel(x.period) : '') +
           row('สถานะ', esc(x.status)) + row('ผู้พิจารณา', esc(x.by)) + row('หมายเหตุ / เหตุผล', esc(x.note)) +
           (canCancel ? '<button class="btn danger" data-c="' + esc(x.id) + '">ยกเลิกคำขอนี้</button>' : '') + '</div></details>';
       }
+      /* หน่วยงาน: เข้าหน้าแจ้งเบิกครั้งแรกต้องเลือกก่อน (บังคับ) · เปลี่ยนภายหลังได้ */
+      function renderUnitPicker(r) {
+        const first = !r.site;
+        $('reqBox').innerHTML = '<article class="card panel"><h2>' + (first ? 'เลือกหน่วยงานของคุณ' : 'เปลี่ยนหน่วยงาน') + '</h2><p class="panel-sub">' + (first ? 'ต้องเลือกหน่วยงานก่อนแจ้งเบิก · เลือกครั้งเดียว เปลี่ยนภายหลังได้' : 'หน่วยงานปัจจุบัน: ' + esc(r.site)) + '</p>' +
+          (r.units.length ? '<label class="field" style="margin-top:14px"><span>ค้นหาหน่วยงาน</span><input id="unitQ" autocomplete="off" placeholder="พิมพ์ชื่อหน่วยงาน" /></label>' +
+            '<div id="unitList" role="listbox" style="max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:12px"></div>' +
+            '<button type="button" class="primary-btn" id="unitOk">ยืนยันหน่วยงาน</button>'
+            : '<div class="notice">ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อแอดมิน</div>') +
+          (first ? '' : '<button type="button" class="btn" id="unitCancel" style="margin-top:8px">ยกเลิก</button>') + '</article>';
+        if (!first) $('unitCancel').addEventListener('click', () => renderRequest(r));
+        if (!r.units.length) return;
+        let pick = '';
+        const draw = () => {
+          const q = $('unitQ').value.trim().toLowerCase(), l = r.units.filter((u) => u.toLowerCase().indexOf(q) >= 0);
+          $('unitList').innerHTML = l.length ? l.map((u) => '<button type="button" role="option" aria-selected="' + (u === pick) + '" data-u="' + esc(u) + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;padding:13px 14px;font:inherit;cursor:pointer;background:' + (u === pick ? '#ecfdf5;font-weight:600;color:#047857' : '#fff') + '">' + (u === pick ? '✓ ' : '') + esc(u) + '</button>').join('')
+            : '<p class="pending" style="padding:14px;margin:0">ไม่พบหน่วยงานที่ค้นหา</p>';
+        };
+        $('unitQ').addEventListener('input', draw); draw();
+        $('unitList').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-u]'); if (!b) return;
+          pick = b.dataset.u; const top = $('unitList').scrollTop; draw(); $('unitList').scrollTop = top;
+        });
+        $('unitOk').addEventListener('click', async () => {
+          if (!pick) return showToast('กรุณาแตะเลือกหน่วยงานก่อน');
+          const done = busy($('unitOk'), 'กำลังบันทึก...');
+          try {
+            const res = await run('setMySite', S.token, pick);
+            if (S.data) { S.data.profile.site = res.site; $('sbSite').textContent = [S.data.profile.id, res.site].filter(Boolean).join(' · '); }
+            showToast('บันทึกหน่วยงานแล้ว'); await loadRequest();
+          } catch (err) { showToast(msg(err)); done(); }
+        });
+      }
       function renderRequest(r) {
+        if (r.needSite) return renderUnitPicker(r);
         const i = r.info, rd = i.round;
-        let h = '<article class="card panel"><h2>แจ้งเบิกเงินล่วงหน้า</h2>';
-        if (i.status === 'open') h += '<div class="notice good" style="margin-top:12px">รอบที่เปิดรับ ' + rkLabel(rd.openDate + '_' + rd.closeDate) + (rd.payDate ? '<br>จ่ายเงิน ' + thDate(rd.payDate) : '') + (rd.note ? '<br>' + esc(rd.note) : '') + '<br>ส่งได้ 1 ครั้งต่อรอบ · เบิกได้ไม่เกิน ' + baht(r.showMax || r.max) + ' ต่อสัปดาห์</div>';
-        else if (i.status === 'upcoming') h += '<div class="notice">ขณะนี้ไม่อยู่ในรอบที่เปิดรับเบิก<br>รอบถัดไปเปิดรับ ' + rkLabel(rd.openDate + '_' + rd.closeDate) + '</div>';
+        let h = '<article class="card panel"><h2>แจ้งเบิกเงินล่วงหน้า</h2>' +
+          '<div class="rows"><div class="row"><span>หน่วยงาน</span><span>' + esc(r.site) + '</span></div></div><button type="button" class="btn" id="unitChange">เปลี่ยนหน่วยงาน</button>';
+        const dates = () => 'เปิดรับ ' + thDate(rd.openDate) + ' – ' + thDate(rd.closeDate) + (rd.payDate ? '<br>จ่ายเงิน ' + thDate(rd.payDate) : '') + (rd.note ? '<br>' + esc(rd.note) : '');
+        if (i.status === 'open') h += '<div class="notice good" style="margin-top:12px">' + dates() + '<br>ส่งได้ 1 ครั้งต่อรอบ · เบิกได้ไม่เกิน ' + baht(r.showMax || r.max) + ' ต่อสัปดาห์</div>';
+        else if (i.status === 'upcoming') h += '<div class="notice">ขณะนี้ไม่อยู่ในรอบที่เปิดรับเบิก · รอบถัดไป<br>' + dates() + '</div>';
         else h += '<div class="notice">ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ</div>';
-        if (r.needSite) {
-          h += '<div class="notice" style="margin-top:12px">กรุณาเลือกหน่วยงานประจำของคุณก่อน จึงจะแจ้งเบิกได้ (เลือกครั้งเดียว)</div>' +
-            (r.units.length ? '<form id="siteForm" style="margin-top:16px"><label class="field"><span>หน่วยงานประจำ</span><select id="siteSel" required><option value="">— เลือกหน่วยงาน —</option>' +
-              r.units.map((u) => '<option value="' + esc(u) + '">' + esc(u) + '</option>').join('') + '</select></label><button class="primary-btn" id="siteBtn">ยืนยันหน่วยงาน</button></form>'
-              : '<div class="notice">ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อผู้ดูแลระบบ</div>');
-        } else if (r.canRequest) {
+        if (r.canRequest) {
           h += '<form id="reqForm" style="margin-top:16px">' +
-            '<label class="field"><span>หน่วยงานประจำ</span><input value="' + esc(r.site) + '" readonly /></label>' +
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input value="' + esc(r.name) + '" readonly /></label>' +
             '<label class="field"><span>จำนวนเงิน (บาท)</span><input id="reqAmt" type="number" inputmode="decimal" min="1" max="' + r.max + '" step="any" required placeholder="เช่น 1000" /></label>' +
@@ -1321,22 +1366,15 @@
           (r.list.length ? '<div class="list">' + r.list.map(rqItem).join('') + '</div>'
           : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อแจ้งเบิก รายการจะแสดงที่นี่</span></div>') + '</article>';
         $('reqBox').innerHTML = h;
-        const sf = $('siteForm');
-        if (sf) sf.addEventListener('submit', async (e) => {
-          e.preventDefault(); if (!$('siteSel').value) return showToast('กรุณาเลือกหน่วยงาน');
-          const done = busy($('siteBtn'), 'กำลังบันทึก...');
-          try {
-            const x = await run('setMySite', S.token, $('siteSel').value);
-            if (S.data && S.data.profile) S.data.profile.site = x.site;
-            const sb = $('sbSite'); if (sb && S.data && S.data.profile) sb.textContent = [S.data.profile.id, x.site].filter(Boolean).join(' · ');
-            showToast('บันทึกหน่วยงานแล้ว'); await loadRequest();
-          } catch (err) { showToast(msg(err)); done(); }
-        });
+        $('unitChange').addEventListener('click', () => renderUnitPicker(r));
         const f = $('reqForm');
         if (f) f.addEventListener('submit', async (e) => {
           e.preventDefault(); const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
-          try { await run('submitAdvance', S.token, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest(); }
-          catch (err) { showToast(msg(err)); done(); }
+          try {
+            await run('submitAdvance', S.token, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest();
+            /* ชวนเปิดพุชตรงนี้ เพื่อให้ได้รับผลอนุมัติ */
+            if (OS && pushSupported() && !pushOn() && Notification.permission !== 'denied' && await ask('รับแจ้งเตือนผลอนุมัติ?', '<p class="center">เปิดการแจ้งเตือนเพื่อรู้ผลคำขอเบิกทันที</p>', 'เปิดแจ้งเตือน')) $('pushBtn').click();
+          } catch (err) { showToast(msg(err)); done(); }
         });
         $('reqBox').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', async () => {
           if (!(await ask('ยกเลิกคำขอเบิก', '<p class="center">ต้องการยกเลิกคำขอนี้ใช่หรือไม่?</p>', 'ยกเลิกคำขอ', {kind: 'warn', danger: true}))) return;
@@ -1419,7 +1457,7 @@
       $('notifyBody').addEventListener('click', (e) => {
         const b = e.target.closest('.nt'); if (!b) return; const n = (S.notifs || [])[+b.dataset.i]; if (!n) return;
         if (n.type === 'slip' && n.period) { S.period = n.period; $('monthSelect').value = n.period; go('payslip'); }
-        else if (n.type === 'advance') go('request');
+        else if (n.type === 'advance') go(n.status === 'อนุมัติ' ? 'advance' : 'request');
         else if (n.type === 'security') go('devices');
       });
       $('notificationButton').addEventListener('click', (e) => {
