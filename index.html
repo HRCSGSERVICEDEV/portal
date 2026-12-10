@@ -253,6 +253,30 @@
       .rq-body .btn { margin-top: 10px; }
 
       /* ---------- bottom navigation ---------- */
+      /* การ์ดรอบเบิกเงิน */
+      .rd { margin-top: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+      .rd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; }
+      .rd.open .rd-head { background: #ecfdf5; color: #065f46; }
+      .rd.upcoming .rd-head { background: #fff7ed; color: #9a3412; }
+      .rd.none .rd-head { background: #f1f5f9; color: #475569; }
+      .rd-title { font-size: 14px; font-weight: 700; }
+      .rd-sub { margin-top: 2px; font-size: 12px; opacity: .85; }
+      .rd-pill { flex: none; padding: 4px 11px; border-radius: 99px; background: #fff; font-size: 11.5px; font-weight: 700; }
+      .rd-steps { padding: 2px 16px; }
+      .rd-step { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+      .rd-step:last-child { border-bottom: 0; }
+      .rd-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(148,163,184,.15); }
+      .rd-dot.g { background: #2f806e; }
+      .rd-dot.o { background: #ec784e; }
+      .rd-dot.b { background: #5475b7; }
+      .rd-l { flex: 1; color: #475569; font-size: 13.5px; }
+      .rd-v { text-align: right; line-height: 1.35; }
+      .rd-v b { display: block; font-size: 14.5px; }
+      .rd-v small { color: var(--muted); font-size: 11.5px; }
+      .rd-note { margin: 0 16px 12px; padding: 9px 12px; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 12.5px; line-height: 1.7; }
+      .rd-note span { margin-right: 8px; color: var(--muted); font-weight: 600; }
+      .rd-foot { padding: 11px 16px; border-top: 1px solid var(--line); background: #f8fafc; color: #475569; font-size: 12.5px; line-height: 1.9; }
+      .rd-foot b { color: var(--navy); }
       .bnav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 50; display: flex; max-width: 600px; margin: 0 auto; padding-bottom: var(--safe-b); border-top: 1px solid var(--line); background: rgba(255,255,255,.97); backdrop-filter: blur(14px); box-shadow: 0 -4px 16px rgba(15,23,42,.05); }
       .bn { position: relative; display: flex; min-width: 0; height: var(--nav-h); flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; border: 0; background: transparent; color: #8a97a8; font-size: 10.5px; font-weight: 500; }
       .bn .icon { width: 23px; height: 23px; }
@@ -1351,10 +1375,21 @@
         const i = r.info, rd = i.round;
         let h = '<article class="card panel"><h2>แจ้งเบิกเงินล่วงหน้า</h2>' +
           '<div class="rows"><div class="row"><span>หน่วยงาน</span><span>' + esc(r.site) + '</span></div></div><button type="button" class="btn" id="unitChange">เปลี่ยนหน่วยงาน</button>';
-        const dates = () => 'เปิดรับ ' + thDate(rd.openDate) + ' – ' + thDate(rd.closeDate) + (rd.payDate ? '<br>จ่ายเงิน ' + thDate(rd.payDate) : '') + (rd.note ? '<br>' + esc(rd.note) : '');
-        if (i.status === 'open') h += '<div class="notice good" style="margin-top:12px">' + dates() + '<br>ส่งได้ 1 ครั้งต่อรอบ · เบิกได้ไม่เกิน ' + baht(r.showMax || r.max) + ' ต่อสัปดาห์</div>';
-        else if (i.status === 'upcoming') h += '<div class="notice">ขณะนี้ไม่อยู่ในรอบที่เปิดรับเบิก · รอบถัดไป<br>' + dates() + '</div>';
-        else h += '<div class="notice">ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ</div>';
+        /* การ์ดรอบเบิก: ลำดับ เปิดรับ → ปิดรับ → จ่ายเงิน พร้อมนับวันถอยหลัง */
+        const dd = (d) => Math.round((new Date(d + 'T00:00:00') - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
+        const rel = (d) => { const n = dd(d); return n < 0 ? 'ผ่านแล้ว' : n === 0 ? 'วันนี้' : 'อีก ' + n + ' วัน'; };
+        const step = (c, label, d) => '<div class="rd-step"><i class="rd-dot ' + c + '"></i><span class="rd-l">' + label + '</span><span class="rd-v"><b>' + thDate(d) + '</b><small>' + rel(d) + '</small></span></div>';
+        const rdCard = (kind, title, sub, pill, body, foot) => '<div class="rd ' + kind + '"><div class="rd-head"><div><div class="rd-title">' + title + '</div><div class="rd-sub">' + sub + '</div></div><span class="rd-pill">' + pill + '</span></div>' + (body || '') + (foot || '') + '</div>';
+        const body = () => '<div class="rd-steps">' + step('g', 'เปิดรับแจ้งเบิก', rd.openDate) + step('o', 'ปิดรับแจ้งเบิก', rd.closeDate) + (rd.payDate ? step('b', 'วันจ่ายเงิน', rd.payDate) : '') + '</div>' +
+          (rd.note ? '<div class="rd-note"><span>หมายเหตุ</span>' + esc(rd.note) + '</div>' : '');
+        if (i.status === 'open') {
+          const n = dd(rd.closeDate);
+          h += rdCard('open', 'รอบเบิกเงินปัจจุบัน', n <= 0 ? 'ปิดรับวันนี้' : 'ปิดรับในอีก ' + n + ' วัน', 'เปิดรับอยู่', body(),
+            '<div class="rd-foot"><div>ส่งคำขอได้ <b>1 ครั้งต่อรอบ</b></div><div>เบิกได้ไม่เกิน <b>' + baht(r.showMax || r.max) + '</b> ต่อสัปดาห์</div></div>');
+        } else if (i.status === 'upcoming') {
+          const n = dd(rd.openDate);
+          h += rdCard('upcoming', 'รอบเบิกเงินถัดไป', 'ขณะนี้ไม่อยู่ในรอบเบิก · เปิดรับในอีก ' + Math.max(n, 0) + ' วัน', 'ยังไม่เปิด', body());
+        } else h += rdCard('none', 'รอบเบิกเงิน', 'ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ', 'ปิดรับ', '');
         if (r.canRequest) {
           h += '<form id="reqForm" style="margin-top:16px">' +
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
