@@ -1308,9 +1308,9 @@
       function rqItem(x) {
         const canCancel = x.status === 'รอพิจารณา' || x.status === 'กำลังบันทึก';
         const row = (l, v) => (v ? '<div class="row"><span>' + l + '</span><span>' + v + '</span></div>' : '');
-        return '<details class="rq"><summary><span class="rq-main"><span class="rq-amt">' + baht(x.amount) + '</span><span class="rq-sub">' + thDShort(x.at) + ' · ' + esc(x.unit) + '</span></span>' +
+        return '<details class="rq"><summary><span class="rq-main"><span class="rq-amt">' + (x.orig ? '<s style="color:#94a3b8;font-weight:400;font-size:.8em">' + baht(x.orig) + '</s> ' : '') + baht(x.amount) + '</span><span class="rq-sub">' + thDShort(x.at) + ' · ' + esc(x.unit) + '</span></span>' +
           '<span class="tag ' + (RTAG[x.status] || 'off') + '">' + esc(x.status) + '</span><svg class="icon rq-arrow"><use href="#i-down"></use></svg></summary>' +
-          '<div class="rq-body">' + row('หน่วยงาน', esc(x.unit)) + row('จำนวนเงิน', baht(x.amount)) + row('แจ้งเมื่อ', thDT(x.at)) + row('รอบเบิก', rkLabel(x.roundKey)) + row('วันจ่ายเงิน', x.payDate ? thDate(x.payDate) : '') + row('รายการของเดือน', x.period ? plabel(x.period) : '') +
+          '<div class="rq-body">' + row('หน่วยงาน', esc(x.unit)) + row('ยอดที่ขอ', x.orig ? baht(x.orig) : '') + row(x.orig ? 'ยอดหลังปรับ' : 'จำนวนเงิน', baht(x.amount)) + row('เหตุผลที่ปรับยอด', esc(x.adjNote)) + row('แจ้งเมื่อ', thDT(x.at)) + row('รอบเบิก', rkLabel(x.roundKey)) + row('วันจ่ายเงิน', x.payDate ? thDate(x.payDate) : '') + row('รายการของเดือน', x.period ? plabel(x.period) : '') +
           row('สถานะ', esc(x.status)) + row('ผู้พิจารณา', esc(x.by)) + row('หมายเหตุ / เหตุผล', esc(x.note)) +
           (canCancel ? '<button class="btn danger" data-c="' + esc(x.id) + '">ยกเลิกคำขอนี้</button>' : '') + '</div></details>';
       }
