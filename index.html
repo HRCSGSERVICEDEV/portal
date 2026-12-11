@@ -277,6 +277,43 @@
       .rd-note span { margin-right: 8px; color: var(--muted); font-weight: 600; }
       .rd-foot { padding: 11px 16px; border-top: 1px solid var(--line); background: #f8fafc; color: #475569; font-size: 12.5px; line-height: 1.9; }
       .rd-foot b { color: var(--navy); }
+      /* ปุ่ม + หน้าต่างตารางรอบเบิกจ่ายทั้งปี */
+      .rp-btn { display: flex; width: 100%; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; text-align: left; transition: background .15s, transform .1s; }
+      .rp-btn:active { background: #f8fafc; transform: scale(.99); }
+      .rp-ic { display: grid; flex: none; width: 42px; height: 42px; place-items: center; border-radius: 13px; background: var(--green-soft); color: var(--green); }
+      .rp-tx { flex: 1; min-width: 0; }
+      .rp-tx b { display: block; font-size: 14px; }
+      .rp-tx small { color: var(--muted); font-size: 12px; }
+      .rp-chev { flex: none; width: 20px; height: 20px; color: #94a3b8; transform: rotate(-90deg); }
+      .rp { text-align: left; }
+      .rp-years { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+      .rp-y { padding: 6px 16px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: 13px; font-weight: 600; }
+      .rp-y.on { border-color: var(--navy); background: var(--navy); color: #fff; }
+      .rp-stat { display: flex; gap: 8px; }
+      .rp-stat div { flex: 1; padding: 9px 4px; border-radius: 14px; background: #f8fafc; text-align: center; }
+      .rp-stat b { display: block; color: var(--navy); font-size: 18px; line-height: 1.3; }
+      .rp-stat span { color: var(--muted); font-size: 11px; }
+      .rp-legend { display: flex; justify-content: center; gap: 14px; margin: 12px 0 2px; color: var(--muted); font-size: 11.5px; }
+      .rp-legend i, .rp-d small i { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; }
+      .rp-d.g, .rp-legend .g { --dc: #2f806e; } .rp-d.o, .rp-legend .o { --dc: #ec784e; } .rp-d.b, .rp-legend .b { --dc: #5475b7; }
+      .rp-legend i, .rp-d small i { background: var(--dc, #94a3b8); }
+      .rp-m { margin-top: 14px; }
+      .rp-mh { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 7px; color: var(--navy); font-size: 14px; font-weight: 700; }
+      .rp-mh small { color: var(--muted); font-size: 11.5px; font-weight: 500; }
+      .rp-cur { margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: var(--green-soft); color: var(--green); font-size: 11px; font-weight: 700; }
+      .rp-r { display: grid; grid-template-columns: 40px 1fr 1fr 1fr; gap: 6px; align-items: center; margin-bottom: 7px; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+      .rp-r.done { background: #f8fafc; opacity: .6; }
+      .rp-r.now { border-color: #34d399; background: #ecfdf5; box-shadow: 0 0 0 3px rgba(52,211,153,.15); }
+      .rp-r.wait { border-color: #bfd0ee; background: #f4f7fd; }
+      .rp-r.next { border-color: #fdba74; background: #fff7ed; }
+      .rp-n { color: var(--muted); font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; }
+      .rp-n b { display: block; color: var(--navy); font-size: 18px; }
+      .rp-d small { display: flex; align-items: center; color: var(--muted); font-size: 10.5px; }
+      .rp-d b { display: block; color: #1e293b; font-size: 12.5px; white-space: nowrap; }
+      .rp-tg { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 7px; border-top: 1px dashed rgba(100,116,139,.25); font-size: 11.5px; color: #475569; }
+      .rp-tg b { padding: 2px 10px; border-radius: 99px; background: #fff; font-size: 11px; }
+      .rp-r.now .rp-tg b { color: #047857; } .rp-r.wait .rp-tg b { color: #44639f; } .rp-r.next .rp-tg b { color: #c2410c; }
+      .rp-empty { padding: 26px 8px; color: var(--muted); text-align: center; }
       .bnav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 50; display: flex; max-width: 600px; margin: 0 auto; padding-bottom: var(--safe-b); border-top: 1px solid var(--line); background: rgba(255,255,255,.97); backdrop-filter: blur(14px); box-shadow: 0 -4px 16px rgba(15,23,42,.05); }
       .bn { position: relative; display: flex; min-width: 0; height: var(--nav-h); flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px; border: 0; background: transparent; color: #8a97a8; font-size: 10.5px; font-weight: 500; }
       .bn .icon { width: 23px; height: 23px; }
@@ -735,7 +772,7 @@
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -855,6 +892,50 @@
       $('modal').addEventListener('mousedown', (e) => { if (e.target === $('modal')) closeModal(false); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('modal').hidden) closeModal(false); });
       const sumRows = (a) => '<div class="sum">' + a.map((x) => '<div><span>' + x[0] + '</span><b' + (x[2] ? ' class="bad"' : '') + '>' + x[1] + '</b></div>').join('') + '</div>';
+      /* ---------- ตารางรอบเบิกจ่ายทั้งปี (ปุ่มในหน้าแจ้งเบิก → หน้าต่างรายละเอียด) ---------- */
+      let RP = null;
+      async function openRoundPlan() {
+        const b = $('rpOpen'); b.disabled = true;
+        try { if (!RP) RP = await run('myRoundPlan', S.token); } catch (err) { showToast(msg(err)); b.disabled = false; return; }
+        b.disabled = false;
+        const cy = Number(RP.today.slice(0, 4)) + 543, ys = RP.years.map((y) => y.year);
+        showRoundPlan(ys.indexOf(cy + 1) >= 0 && ys.indexOf(cy) < 0 ? ys.indexOf(cy + 1) : Math.max(0, ys.indexOf(cy)));
+      }
+      function showRoundPlan(yi) {
+        const td = RP.today, Y = RP.years[yi];
+        const dm = (d, by) => { const x = new Date(d + 'T00:00:00'), y = x.getFullYear() + 543; return x.getDate() + ' ' + TH_S[x.getMonth()] + (y !== by ? ' ' + String(y).slice(2) : ''); };
+        if (!Y) return modal({kind: 'cal', title: 'ตารางรอบเบิกจ่าย', html: '<div class="rp-empty">ยังไม่มีตารางรอบเบิกจ่ายที่เผยแพร่</div>'});
+        let nextKey = '';
+        const st = (r) => r.openDate <= td && td <= r.closeDate ? 'now' : r.closeDate < td ? (r.payDate && td <= r.payDate ? 'wait' : 'done') : 'up';
+        const all = RP.years.reduce((a, y) => a.concat(y.rounds), []);
+        const nx = all.find((r) => r.openDate > td); if (nx) nextKey = nx.openDate;
+        const cnt = {now: 0, done: 0, up: 0}; Y.rounds.forEach((r) => { const s = st(r); cnt[s === 'wait' ? 'done' : s]++; });
+        const tdY = Number(td.slice(0, 4)) + 543, tdM = Number(td.slice(5, 7));
+        const groups = []; Y.rounds.forEach((r) => { let g = groups.find((x) => x.m === r.month); if (!g) groups.push(g = {m: r.month, list: []}); g.list.push(r); });
+        let h = '<div class="rp">' +
+          (RP.years.length > 1 ? '<div class="rp-years">' + RP.years.map((y, i) => '<button type="button" class="rp-y' + (i === yi ? ' on' : '') + '" data-rpy="' + i + '">ปี ' + y.year + '</button>').join('') + '</div>' : '') +
+          '<div class="rp-stat"><div><b>' + Y.rounds.length + '</b><span>รอบทั้งปี</span></div><div><b>' + (cnt.done) + '</b><span>ผ่านไปแล้ว</span></div><div><b>' + (cnt.now + cnt.up) + '</b><span>เหลืออีก</span></div></div>' +
+          '<div class="rp-legend"><span class="g"><i></i>เปิดรับ</span><span class="o"><i></i>ปิดรับ</span><span class="b"><i></i>จ่ายเงิน</span></div>';
+        groups.forEach((g) => {
+          const cur = Y.year === tdY && TH_M[tdM - 1] === g.m;
+          h += '<div class="rp-m' + (cur ? ' cur' : '') + '"><p class="rp-mh"><span>' + esc(g.m) + (cur ? '<em class="rp-cur" style="font-style:normal">เดือนนี้</em>' : '') + '</span><small>' + g.list.length + ' รอบ</small></p>' +
+            g.list.map((r) => {
+              const s = st(r), isNext = s === 'up' && r.openDate === nextKey, cls = s === 'up' ? (isNext ? 'next' : '') : s;
+              const tag = s === 'now' ? 'เปิดรับอยู่ตอนนี้' : s === 'wait' ? 'ปิดรับแล้ว · รอจ่ายเงิน' : isNext ? 'รอบถัดไป' : s === 'done' ? 'เสร็จสิ้น' : '';
+              const left = s === 'now' ? 'ปิดรับ' + (r.closeDate === td ? 'วันนี้' : 'ในอีก ' + Math.round((new Date(r.closeDate) - new Date(td)) / 864e5) + ' วัน') : isNext ? 'เปิดรับในอีก ' + Math.round((new Date(r.openDate) - new Date(td)) / 864e5) + ' วัน' : '';
+              return '<div class="rp-r ' + cls + '" data-key="' + (s === 'now' || isNext ? 'go' : '') + '"><div class="rp-n">รอบที่<b>' + (r.no || '-') + '</b></div>' +
+                '<div class="rp-d g"><small><i></i>เปิดรับ</small><b>' + dm(r.openDate, Y.year) + '</b></div>' +
+                '<div class="rp-d o"><small><i></i>ปิดรับ</small><b>' + dm(r.closeDate, Y.year) + '</b></div>' +
+                '<div class="rp-d b"><small><i></i>จ่ายเงิน</small><b>' + (r.payDate ? dm(r.payDate, Y.year) : '-') + '</b></div>' +
+                (tag || r.note ? '<div class="rp-tg"><span>' + esc([left, r.note].filter(Boolean).join(' · ')) + '</span>' + (tag ? '<b>' + tag + '</b>' : '') + '</div>' : '') + '</div>';
+            }).join('') + '</div>';
+        });
+        h += '</div>';
+        modal({kind: 'cal', title: 'ตารางรอบเบิกจ่าย ปี ' + Y.year, html: h, actions: [{label: 'ปิด', value: true, primary: true}]});
+        setTimeout(() => { const t = document.querySelector('#mBody .rp-r[data-key="go"]') || document.querySelector('#mBody .rp-m.cur'); if (t) t.scrollIntoView({block: 'center'}); }, 160);
+      }
+      document.addEventListener('click', (e) => { const b = e.target.closest('[data-rpy]'); if (b && RP) showRoundPlan(Number(b.dataset.rpy)); });
+
       async function copyText(t) {
         try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch (e) {}
         try {
@@ -1390,6 +1471,7 @@
           const n = dd(rd.openDate);
           h += rdCard('upcoming', 'รอบเบิกเงินถัดไป', 'ขณะนี้ไม่อยู่ในรอบเบิก · เปิดรับในอีก ' + Math.max(n, 0) + ' วัน', 'ยังไม่เปิด', body());
         } else h += rdCard('none', 'รอบเบิกเงิน', 'ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ', 'ปิดรับ', '');
+        h += '<button type="button" class="rp-btn" id="rpOpen"><span class="rp-ic">' + ICO('calendar') + '</span><span class="rp-tx"><b>ตารางรอบเบิกจ่ายทั้งปี</b><small>ดูวันเปิดรับ ปิดรับ และวันจ่ายเงินล่วงหน้า</small></span><svg class="icon rp-chev"><use href="#i-down"></use></svg></button>';
         if (r.canRequest) {
           h += '<form id="reqForm" style="margin-top:16px">' +
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
@@ -1402,6 +1484,7 @@
           : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อแจ้งเบิก รายการจะแสดงที่นี่</span></div>') + '</article>';
         $('reqBox').innerHTML = h;
         $('unitChange').addEventListener('click', () => renderUnitPicker(r));
+        $('rpOpen').addEventListener('click', openRoundPlan);
         const f = $('reqForm');
         if (f) f.addEventListener('submit', async (e) => {
           e.preventDefault(); const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
