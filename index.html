@@ -898,8 +898,9 @@
         const b = $('rpOpen'); b.disabled = true;
         try { if (!RP) RP = await run('myRoundPlan', S.token); } catch (err) { showToast(msg(err)); b.disabled = false; return; }
         b.disabled = false;
-        const cy = Number(RP.today.slice(0, 4)) + 543, ys = RP.years.map((y) => y.year);
-        showRoundPlan(ys.indexOf(cy + 1) >= 0 && ys.indexOf(cy) < 0 ? ys.indexOf(cy + 1) : Math.max(0, ys.indexOf(cy)));
+        const td = RP.today; let yi = -1;   // เปิดที่ปีของรอบที่เปิดอยู่/รอบถัดไป ถ้าไม่มีให้เปิดปีล่าสุด
+        RP.years.some((y, i) => y.rounds.some((r) => (r.closeDate >= td) && (yi = i, true)));
+        showRoundPlan(yi >= 0 ? yi : RP.years.length - 1);
       }
       function showRoundPlan(yi) {
         const td = RP.today, Y = RP.years[yi];
