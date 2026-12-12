@@ -986,12 +986,25 @@
 
       /* ---------- เลือกประเภทบัญชี: ยังไม่เลือก = แสดงการ์ดเลือก · เลือก "บัญชีส่วนตัว" แล้ว (จำไว้ในแท็บนี้) = ฟอร์มล็อกอินเดิม · "บัญชีหน่วยงาน" = ลิงก์ไป dept.html ---------- */
       function showLoginStep() {
-        const user = ssGet('csg_pick') === 'user';
+        const user = ssGet('csg_pick') === 'user' || lsGet('csg_last') === 'user';   /* จำประเภทบัญชีล่าสุดไว้ใน localStorage → เปิดแอปใหม่/เคลียร์แอปแล้วไม่ต้องเลือกซ้ำ */
         $('chooseCard').hidden = user; $('loginForm').hidden = !user;
         if (!$('chooseBrand').firstChild) $('chooseBrand').innerHTML = document.querySelector('#loginForm .login-brand').innerHTML;
       }
-      $('chooseUser').addEventListener('click', () => { ssSet('csg_pick', 'user'); showLoginStep(); $('loginId').focus(); });
-      $('backChoose').addEventListener('click', () => { ssDel('csg_pick'); $('loginErr').textContent = ''; showLoginStep(); });
+      /* จำประเภทบัญชีที่ใช้ล่าสุด (user | dept) ใน localStorage */
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+      function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+      /* ควรพาไปหน้าบัญชีหน่วยงานเลยไหม: ประเภทล่าสุดเป็น dept (และมี session หน่วยงาน หรือไม่มี session ส่วนตัว) หรือไม่เคยบันทึกประเภทแต่มีเฉพาะ session หน่วยงาน */
+      function shouldGoDept() {
+        if (IN_GAS) return false;
+        const last = lsGet('csg_last'); let hasU = false, hasD = false;
+        try { const o = JSON.parse(readSess() || 'null'); hasU = !!(o && o.t); } catch (e) {}
+        try { const o = JSON.parse(lsGet('csg_dsess') || 'null'); hasD = !!(o && o.t); } catch (e) {}
+        return last === 'dept' ? (hasD || !hasU) : last === 'user' ? false : (!hasU && hasD);
+      }
+      $('chooseDept').addEventListener('click', () => lsSet('csg_last', 'dept'));
+      $('chooseUser').addEventListener('click', () => { ssSet('csg_pick', 'user'); lsSet('csg_last', 'user'); showLoginStep(); $('loginId').focus(); });
+      $('backChoose').addEventListener('click', () => { ssDel('csg_pick'); lsDel('csg_last'); $('loginErr').textContent = ''; showLoginStep(); });
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
@@ -1038,6 +1051,7 @@
       $('logoutBtn').addEventListener('click', async () => {
         if (!(await ask('ออกจากระบบ', '<p class="center">ต้องการออกจากระบบใช่หรือไม่?</p>', 'ออกจากระบบ', {danger: true}))) return;
         run('logout', S.token).catch(() => {}); toLogin();
+        lsDel('csg_last'); ssDel('csg_pick'); showLoginStep();   /* ออกจากระบบด้วยตนเอง → กลับไปหน้าเลือกประเภทบัญชี */
       });
 
       /* ---------- skeleton: โครงหน้าเทาเงาวิบวับ แสดงทันทีที่เข้าสู่ระบบ/กู้เซสชัน (ล้างข้อมูลของผู้ใช้เดิมบนเครื่องที่ใช้ร่วมกันด้วย) ---------- */
@@ -1075,7 +1089,7 @@
       }
 
       async function enter(boot) {
-        $('loginWrap').hidden = true; saveSess();
+        $('loginWrap').hidden = true; saveSess(); lsSet('csg_last', 'user');
         S.period = prevPeriod();   /* ข้อมูลเป็นข้อมูลย้อนหลัง 1 เดือน → เริ่มที่เดือนที่แล้วเสมอ */
         showSkeleton();
         if (!boot) { try { boot = await loadBoot(); } catch (err) { boot = {data: null, err: msg(err)}; } }
@@ -1703,7 +1717,7 @@
       function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
       function refreshLineBtn() { $('lineLinkBtn').hidden = IN_GAS; $('lineLinkBtn').textContent = S.extra && S.extra.line ? 'ยกเลิกการผูก LINE' : 'ผูกบัญชี LINE'; }
       function startLine(mode) {
-        ssSet('csg_pick', 'user');   /* เข้า LINE จากหน้าบัญชีส่วนตัว: กลับมาแล้วแสดงฟอร์มล็อกอินพร้อมข้อความผิดพลาด (ถ้ามี) */
+        ssSet('csg_pick', 'user'); lsSet('csg_last', 'user');   /* เข้า LINE จากหน้าบัญชีส่วนตัว: กลับมาแล้วแสดงฟอร์มล็อกอินพร้อมข้อความผิดพลาด (ถ้ามี) */
         if (IN_GAS) return showToast('ใช้ LINE ได้เมื่อเปิดผ่านหน้าเว็บพนักงาน');
         if (/YOUR-USER/.test(LINE_REDIRECT)) return showToast('ยังไม่ได้ตั้งค่า PORTAL_URL ในไฟล์ portal.html');
         const a = new Uint8Array(16); crypto.getRandomValues(a); const st = Array.from(a, (x) => ('0' + x.toString(16)).slice(-2)).join('');
@@ -1841,8 +1855,10 @@
       }
 
       (async function boot() {
+        const init = readLineReturn();
+        if (!(init.code && init.state) && shouldGoDept()) { location.replace('dept.html'); return; }   /* ใช้บัญชีหน่วยงานล่าสุด → ไปหน้าหน่วยงานเลย ไม่ต้องเลือกซ้ำ */
         showLoginStep();
-        const init = readLineReturn(), ok = await restore();
+        const ok = await restore();
         if (init.code && init.state) return handleLineReturn(init, ok);
         if (!ok && inLine && !IN_GAS && !ssGet('csg_noauto')) startLine('login');   /* เปิดจากเมนู LINE → พาไปล็อกอิน LINE อัตโนมัติ */
       })();
