@@ -562,6 +562,59 @@
       .soon-card { padding: 34px 20px; text-align: center; }
       .soon-card .modal-ic { margin-bottom: 12px; }
 
+
+      /* ---------- แก้บั๊กโลโก้หลุดกรอบ ----------
+         สาเหตุ: รูปโลโก้ต้นฉบับใหญ่ (300×255) อยู่ใน grid ที่กำหนดความสูงตายตัว → แถวของ grid ขยายตามรูป รูปจึงล้นกรอบลงมา
+         แก้: วางรูปแบบ absolute ในกรอบที่ตัดส่วนเกิน (overflow: hidden) และให้รูปพอดีกรอบเสมอ (object-fit: contain) */
+      .login-brand, .brand-mark { position: relative; display: block; overflow: hidden; }
+      .login-brand img, .brand-mark img { position: absolute; top: 4px; left: 4px; width: calc(100% - 8px); height: calc(100% - 8px); max-width: none; max-height: none; object-fit: contain; }
+      .brand-mark img { top: 2px; left: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+
+      /* ---------- รายการพนักงานที่จะเบิก ---------- */
+      .sel-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+      .si-main { min-width: 0; }
+      .si-main b { display: block; font-size: 15px; word-break: break-word; }
+      .si-main small { display: block; color: var(--muted); font-size: 12px; }
+      .si-right { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 6px; }
+      .si-amt { font-size: 16px; font-weight: 700; color: #236a5b; }
+      .si-act { display: flex; gap: 6px; }
+      .ed-btn { padding: 4px 10px; border: 0; border-radius: 99px; background: #eaf0fb; color: #3b5ea0; font-size: 12px; font-weight: 700; }
+      .sel-empty { margin-top: 12px; padding: 22px 14px; border: 1.5px dashed var(--line); border-radius: 16px; color: var(--muted); font-size: 13px; text-align: center; }
+      .sel-empty b { display: block; margin-bottom: 2px; color: #475569; font-size: 14px; }
+      .btn.add-emp { border-color: #9cc7ba; background: #f3f9f7; color: #236a5b; }
+      .sum-names { max-height: 28vh; overflow-y: auto; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 12px; }
+      .sum-names > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+      .sum-names > div:last-child { border-bottom: 0; }
+      .sum-names small { display: block; color: var(--muted); font-size: 11px; }
+
+      /* ---------- popup เพิ่มพนักงาน (ค้นรหัส → เลือกชื่อ → กรอกยอด) ---------- */
+      #wiz .modal-body .field { margin-bottom: 10px; }
+      #wiz .modal-body .err { margin: 0 0 8px; text-align: center; }
+      .wz-ok { margin: 0 0 10px; padding: 9px 12px; border-radius: 12px; background: var(--green-soft); color: #236a5b; font-size: 13px; font-weight: 600; text-align: center; }
+      .wz-h { margin: 12px 2px 6px; color: var(--muted); font-size: 12px; font-weight: 700; }
+      .wz-none { margin: 10px 0; padding: 14px; border-radius: 12px; background: #f8fafc; color: #64748b; font-size: 13px; text-align: center; }
+      .wz-link { display: block; width: 100%; margin: 12px 0 0; padding: 8px; border: 0; background: none; color: #3b5ea0; font-size: 13px; font-weight: 600; text-decoration: underline; }
+      .cand-list { max-height: 38vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; }
+      .cand-row { display: flex; align-items: stretch; border-bottom: 1px solid #f1f5f9; }
+      .cand-row:last-child, .cand-list > .cand:last-child { border-bottom: 0; }
+      .cand { display: flex; flex: 1; min-width: 0; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid #f1f5f9; background: #fff; text-align: left; }
+      .cand-row .cand { border-bottom: 0; }
+      .cand:active:not(:disabled) { background: #f3f9f7; }
+      .cand:disabled { opacity: .55; cursor: not-allowed; }
+      .cd-t { min-width: 0; }
+      .cd-t b { display: block; font-size: 15px; word-break: break-word; }
+      .cd-t small { display: block; color: var(--muted); font-size: 12px; }
+      .cd-tag { flex: none; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-style: normal; font-weight: 700; white-space: nowrap; }
+      .cd-tag.ok { background: var(--green-soft); color: #236a5b; }
+      .cd-tag.near { background: #fff0e9; color: #b4532a; }
+      .cd-tag.off { background: #f1f5f9; color: #64748b; }
+      .cd-x { flex: none; width: 44px; border: 0; border-left: 1px solid #f1f5f9; background: #fff; color: #94a3b8; font-size: 20px; line-height: 1; }
+      .cd-x:active { background: #fef2f2; color: #b91c1c; }
+      .wz-sel { margin-bottom: 12px; padding: 12px 14px; border-radius: 14px; background: #f3f9f7; border: 1px solid #cfe5de; }
+      .wz-sel b { display: block; font-size: 16px; word-break: break-word; }
+      .wz-sel small { display: block; color: #4b7c6f; font-size: 12px; }
+      .amt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+      #wiz .primary-btn:disabled { cursor: wait; }
     </style>
   </head>
   <body>
@@ -671,6 +724,14 @@
           <label class="ann-never"><input type="checkbox" id="annNever" /> ไม่ต้องแสดงประกาศนี้อีก</label>
           <div class="ann-btns"><button type="button" class="ann-skip" id="annSkip" hidden>ปิดทั้งหมด</button><button type="button" class="primary-btn" id="annOk">ปิด</button></div>
         </div>
+      </div>
+    </div>
+    <div class="modal" id="wiz" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+        <div class="modal-ic info" id="wizIcon"></div>
+        <h3 id="wizTitle"></h3>
+        <div class="modal-body" id="wizBody"></div>
+        <div class="modal-actions" id="wizActions"></div>
       </div>
     </div>
     <div class="modal" id="modal" hidden>
@@ -916,6 +977,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
+        try { closeWiz(); } catch (e) {}
         S.token = ''; S.uid = ''; S.adv = null; S.extra = null; S.notifs = null; S.sec = []; S.rows = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true; closePops();
         $('loginWrap').hidden = false; $('loginErr').textContent = reason || '';
@@ -952,7 +1014,7 @@
         if (boot.profile) { S.uid = boot.profile.uid; S.code = boot.profile.code; S.name = boot.profile.name; }
         if (boot.err) showToast(boot.err);
         S.adv = boot.adv || null; S.extra = boot.extra || null; saveSess();
-        $('sbName').textContent = S.name || '-'; $('sbSite').textContent = S.code ? 'รหัสหน่วยงาน ' + S.code : '';
+        $('sbName').textContent = S.name || '-'; $('sbSite').textContent = 'บัญชีหน่วยงาน';
         seenMem = null; refreshLineBtn(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('advance'); loadBanners(boot);
       }
       function go(page) {
@@ -1018,9 +1080,9 @@
         try { await run('deptCancelAdvance', S.token, b.dataset.c); showToast('ยกเลิกแล้ว'); loadAdv(); } catch (err) { showToast(msg(err)); b.disabled = false; }
       });
 
-      /* ---------- แจ้งเบิก (เพิ่มหลายแถว: เลือกจากรายชื่อ และ/หรือกรอกเอง) ---------- */
-      const newRow = (o) => Object.assign({id: '', name: '', position: '', amount: '', locked: false}, o || {});
-      const rosterById = () => { const m = {}; ((S.adv && S.adv.roster) || []).forEach((r) => { m[r.id.toUpperCase()] = r; }); return m; };
+      /* ---------- แจ้งเบิก: เพิ่มพนักงานผ่าน popup แบบเป็นขั้น (ค้นรหัส → เลือกชื่อ → กรอกยอด) แล้วส่งทั้งรายการ ---------- */
+      const newRow = (o) => Object.assign({id: '', name: '', position: '', amount: ''}, o || {});
+      const inRows = (id) => S.rows.some((r) => r.id.toUpperCase() === String(id).toUpperCase());
       function roundCard(a) {
         const i = a.info, rd = i.round;
         const dd = (d) => Math.round((new Date(d + 'T00:00:00') - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
@@ -1033,19 +1095,15 @@
         return card('none', 'รอบเบิกเงิน', 'ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ', 'ปิดรับ', '');
       }
       function rowHtml(r, i) {
-        const a = S.adv;
-        return '<div class="erow" data-i="' + i + '"><div class="erow-top"><span>พนักงานคนที่ ' + (i + 1) + '</span>' + (S.rows.length > 1 ? '<button type="button" class="x-btn" data-del="' + i + '">ลบ</button>' : '') + '</div>' +
-          '<div class="erow-grid"><label class="field"><span>รหัสพนักงาน</span><input data-k="id" list="rosterDl" autocomplete="off" autocapitalize="characters" value="' + esc(r.id) + '" /></label>' +
-          '<label class="field"><span>จำนวนเงิน (บาท)</span><input data-k="amount" type="number" inputmode="decimal" min="1" max="' + a.max + '" step="any" value="' + esc(r.amount) + '" placeholder="เช่น 1000" /></label></div>' +
-          '<label class="field" style="margin-bottom:0"><span>ชื่อ-นามสกุล' + (r.locked ? ' (จากทะเบียน)' : '') + '</span><input data-k="name" value="' + esc(r.name) + '"' + (r.locked ? ' readonly' : '') + ' placeholder="กรอกชื่อ-นามสกุล" /></label></div>';
+        return '<div class="sel-item" data-i="' + i + '"><div class="si-main"><b>' + esc(r.name) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></div>' +
+          '<div class="si-right"><span class="si-amt">' + baht(num(r.amount)) + '</span><span class="si-act"><button type="button" class="ed-btn" data-edit="' + i + '">แก้ยอด</button><button type="button" class="x-btn" data-del="' + i + '">ลบ</button></span></div></div>';
       }
       function drawRows() {
-        $('rowsBox').innerHTML = S.rows.map(rowHtml).join(''); updateTotal();
-        $('pickBtn').textContent = 'เลือกจากรายชื่อ (' + ((S.adv && S.adv.roster) || []).length + ')';
+        $('rowsBox').innerHTML = S.rows.length ? S.rows.map(rowHtml).join('') : '<div class="sel-empty"><b>ยังไม่มีพนักงานในรายการ</b>กด “+ เพิ่มพนักงาน” แล้วพิมพ์รหัสพนักงาน</div>';
+        updateTotal();
       }
       function updateTotal() {
-        const used = S.rows.filter((r) => r.id || r.name || r.amount);
-        $('totalBar').innerHTML = '<span>' + used.length + ' รายการ · ยอดรวม</span><span>' + baht(used.reduce((s, r) => s + num(r.amount), 0)) + '</span>';
+        $('totalBar').innerHTML = '<span>' + S.rows.length + ' รายการ · ยอดรวม</span><span>' + baht(S.rows.reduce((s, r) => s + num(r.amount), 0)) + '</span>';
       }
       function renderRequest() {
         const a = S.adv; if (!a) { $('reqBox').innerHTML = skPanel(4); return; }
@@ -1053,62 +1111,173 @@
         let h = '<article class="card panel"><h2>แจ้งเบิกเงิน</h2><div class="rows"><div class="row"><span>หน่วยงาน</span><span>' + esc(a.name) + '</span></div></div>' + roundCard(a) +
           '<button type="button" class="rp-btn" id="rpOpen"><span class="rp-ic">' + ICO('calendar') + '</span><span class="rp-tx"><b>ตารางรอบเบิกจ่ายทั้งปี</b><small>ดูวันเปิดรับ ปิดรับ และวันจ่ายเงินล่วงหน้า</small></span><svg class="icon rp-chev"><use href="#i-down"></use></svg></button></article>';
         if (a.canRequest) {
-          if (!S.rows.length) S.rows = [newRow()];
           h += '<article class="card panel"><h2>รายการพนักงาน</h2><p class="panel-sub">เพิ่มได้ครั้งละไม่เกิน ' + a.rowsMax + ' คน · เบิกได้ไม่เกิน ' + baht(a.max) + ' ต่อคนต่อรอบ</p>' +
-            '<datalist id="rosterDl">' + (a.roster || []).map((r) => '<option value="' + esc(r.id) + '">' + esc(r.name) + '</option>').join('') + '</datalist>' +
-            '<div id="rowsBox"></div><div class="add-bar"><button type="button" class="btn" id="addBtn">+ เพิ่มแถว</button><button type="button" class="btn" id="pickBtn">เลือกจากรายชื่อ</button></div>' +
+            '<div id="rowsBox"></div><div class="add-bar"><button type="button" class="btn add-emp" id="addBtn">+ เพิ่มพนักงาน</button></div>' +
             '<div class="total-bar" id="totalBar"></div><button type="button" class="primary-btn" id="reqSubmit" style="margin-top:14px">ส่งคำขอ</button></article>';
         } else h += '<div class="notice">' + (a.info.status === 'upcoming' ? 'ยังไม่ถึงรอบเปิดรับ — กลับมาแจ้งเบิกได้เมื่อเปิดรับ' : 'ขณะนี้ไม่มีรอบเบิกที่เปิดรับ') + '</div>';
         $('reqBox').innerHTML = h;
         $('rpOpen').addEventListener('click', openRoundPlan);
         if (a.canRequest) drawRows();
       }
-      $('reqBox').addEventListener('input', (e) => {
-        const t = e.target, row = t.closest('.erow'); if (!row || !t.dataset.k) return;
-        const r = S.rows[+row.dataset.i]; if (!r) return;
-        r[t.dataset.k] = t.value; if (t.dataset.k === 'amount') updateTotal();
-      });
-      $('reqBox').addEventListener('change', (e) => {
-        const t = e.target, row = t.closest('.erow'); if (!row || t.dataset.k !== 'id') return;
-        const r = S.rows[+row.dataset.i]; if (!r) return;
-        r.id = t.value = t.value.trim().toUpperCase();
-        const m = rosterById()[r.id], nameIn = row.querySelector('[data-k="name"]'), lbl = nameIn.parentNode.firstElementChild;
-        if (m) { r.name = m.name; r.position = m.position; r.locked = true; }
-        else if (r.locked) { r.name = ''; r.position = ''; r.locked = false; }
-        nameIn.value = r.name; nameIn.readOnly = r.locked; lbl.textContent = 'ชื่อ-นามสกุล' + (r.locked ? ' (จากทะเบียน)' : '');
-        updateTotal();
-      });
-      $('reqBox').addEventListener('click', async (e) => {
+      $('reqBox').addEventListener('click', (e) => {
         const del = e.target.closest('[data-del]');
         if (del) { S.rows.splice(+del.dataset.del, 1); drawRows(); return; }
-        if (e.target.closest('#addBtn')) { if (S.rows.length >= S.adv.rowsMax) return showToast('เพิ่มได้ไม่เกิน ' + S.adv.rowsMax + ' คนต่อครั้ง'); S.rows.push(newRow()); drawRows(); const l = document.querySelectorAll('#rowsBox .erow'); l[l.length - 1].querySelector('input').focus(); return; }
-        if (e.target.closest('#pickBtn')) return pickFromRoster();
+        const ed = e.target.closest('[data-edit]');
+        if (ed) { const r = S.rows[+ed.dataset.edit]; if (r) openWiz({step: 'amount', sel: {id: r.id, name: r.name, position: r.position}, amount: String(r.amount), edit: +ed.dataset.edit}); return; }
+        if (e.target.closest('#addBtn')) { if (S.rows.length >= S.adv.rowsMax) return showToast('เพิ่มได้ไม่เกิน ' + S.adv.rowsMax + ' คนต่อครั้ง'); return openWiz({}); }
         if (e.target.closest('#reqSubmit')) return submitRows(e.target.closest('#reqSubmit'));
       });
-      async function pickFromRoster() {
-        const have = {}; S.rows.forEach((r) => { if (r.id) have[r.id.toUpperCase()] = 1; });
-        const list = ((S.adv && S.adv.roster) || []).filter((r) => !have[r.id.toUpperCase()]);
-        if (!list.length) return showToast(((S.adv.roster || []).length ? 'เพิ่มพนักงานในรายชื่อครบแล้ว' : 'ยังไม่มีพนักงานที่เลือกหน่วยงานนี้ในพอร์ทัล — กรอกรหัสเองได้'));
-        const ok = await modal({kind: 'info', title: 'เลือกพนักงาน', html: '<p class="hint">พนักงานที่เลือกหน่วยงานนี้ไว้ในพอร์ทัล</p><div class="pick-list">' + list.map((r, i) => '<label class="pick-item"><input type="checkbox" value="' + i + '" /><span><b>' + esc(r.name || r.id) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></span></label>').join('') + '</div>',
-          actions: [{label: 'ยกเลิก', value: false}, {label: 'เพิ่มที่เลือก', value: true, primary: true}]});
-        if (!ok) return;
-        const picked = Array.from(document.querySelectorAll('#mBody .pick-item input:checked')).map((c) => list[+c.value]);
-        if (!picked.length) return;
-        S.rows = S.rows.filter((r) => r.id || r.name || r.amount);   /* ตัดแถวว่างทิ้งก่อนเพิ่ม */
-        picked.forEach((p) => { if (S.rows.length < S.adv.rowsMax) S.rows.push(newRow({id: p.id.toUpperCase(), name: p.name, position: p.position, locked: true})); });
-        drawRows();
+
+      /* ===== popup เพิ่มพนักงาน: search (พิมพ์รหัส) → results (เลือกชื่อ) → amount (กรอกยอด) · manual = กรอกชื่อเองเมื่อไม่พบในทะเบียน ===== */
+      const ID_OK = /^[A-Z0-9][A-Z0-9\-_]{0,39}$/;
+      const W = {step: 'search', back: 'search', q: '', cands: [], more: 0, sel: null, amount: '', err: '', note: '', busy: false, edit: -1, manId: '', manName: ''};
+      function openWiz(o) {
+        o = o || {};
+        Object.assign(W, {step: o.step || 'search', back: 'search', q: '', cands: [], more: 0, sel: o.sel || null, amount: o.amount || '', err: '', note: '', busy: false, edit: o.edit == null ? -1 : o.edit, manId: '', manName: ''});
+        $('wiz').hidden = false; wizDraw();
+        requestAnimationFrame(() => $('wiz').classList.add('show'));
       }
-      async function submitRows(btn) {
-        const rows = S.rows.filter((r) => r.id || r.name || r.amount);
-        if (!rows.length) return showToast('กรุณาเพิ่มรายการพนักงานอย่างน้อย 1 คน');
-        for (let i = 0; i < rows.length; i++) {
-          const r = rows[i], n = 'แถวที่ ' + (i + 1) + ': ';
-          if (!r.id.trim()) return showToast(n + 'กรุณากรอกรหัสพนักงาน');
-          if (!r.name.trim()) return showToast(n + 'กรุณากรอกชื่อ-นามสกุล');
-          if (!(num(r.amount) > 0)) return showToast(n + 'กรุณากรอกจำนวนเงิน');
+      function closeWiz() {
+        $('wiz').classList.remove('show');
+        setTimeout(() => { if (!$('wiz').classList.contains('show')) $('wiz').hidden = true; }, 200);
+      }
+      /* รหัสที่มีคำขอ (รอพิจารณา/อนุมัติ) ในรอบที่เปิดอยู่แล้ว จากประวัติของหน่วยงานนี้ — ฝั่งเซิร์ฟเวอร์ตรวจซ้ำอีกชั้นตอนส่ง */
+      function wizTaken() {
+        const m = {}, i = S.adv && S.adv.info; if (!i || i.status !== 'open') return m;
+        const rk = i.round.openDate + '_' + i.round.closeDate;
+        ((S.adv && S.adv.list) || []).forEach((x) => { if (x.roundKey === rk && (isWait(x.status) || x.status === 'อนุมัติ')) m[String(x.emp).toUpperCase()] = 1; });
+        return m;
+      }
+      /* รายชื่อลัด: ที่เคยแจ้งเบิก (บันทึกอัตโนมัติ) ก่อน แล้วตามด้วยพนักงานที่เลือกหน่วยงานนี้ในพอร์ทัล */
+      function wizQuick() {
+        const a = S.adv || {}, seen = {}, out = [];
+        (a.saved || []).forEach((r) => { const k = r.id.toUpperCase(); if (!seen[k]) { seen[k] = 1; out.push({id: r.id, name: r.name, position: r.position, saved: true}); } });
+        (a.roster || []).forEach((r) => { const k = r.id.toUpperCase(); if (!seen[k]) { seen[k] = 1; out.push({id: r.id, name: r.name, position: r.position, saved: false}); } });
+        return out;
+      }
+      function wizQuickHtml() {
+        const all = wizQuick(); if (!all.length) return '';
+        const q = W.q.trim().toUpperCase(), tk = wizTaken();
+        const list = q ? all.filter((r) => r.id.toUpperCase().indexOf(q) >= 0 || String(r.name || '').toUpperCase().indexOf(q) >= 0) : all;
+        const head = '<p class="wz-h">' + (q ? 'ตรงกับที่พิมพ์ ในรายชื่อที่เคยแจ้ง' : 'รายชื่อที่เคยแจ้ง · แตะเพื่อเลือก') + '</p>';
+        if (!list.length) return head + '<p class="wz-none">ไม่มีในรายชื่อที่เคยแจ้ง — กด “ตรวจสอบ” เพื่อค้นหาจากทะเบียน</p>';
+        return head + '<div class="cand-list">' + list.slice(0, 80).map((r) => {
+          const id = r.id.toUpperCase(), off = tk[id] ? 'แจ้งเบิกรอบนี้แล้ว' : inRows(id) ? 'อยู่ในรายการแล้ว' : '';
+          return '<div class="cand-row"><button type="button" class="cand" data-w="quick" data-id="' + esc(r.id) + '"' + (off ? ' disabled' : '') + '><span class="cd-t"><b>' + esc(r.name || r.id) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></span>' + (off ? '<em class="cd-tag off">' + off + '</em>' : '') + '</button>' +
+            (r.saved ? '<button type="button" class="cd-x" data-w="unsave" data-id="' + esc(r.id) + '" aria-label="ลบออกจากรายชื่อที่เคยแจ้ง">&times;</button>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      function wizDraw() {
+        const I = $('wizIcon'), T = $('wizTitle'), B = $('wizBody'), A = $('wizActions');
+        const err = W.err ? '<p class="err" role="alert">' + esc(W.err) + '</p>' : '';
+        const btn = (label, act, cls) => '<button type="button" class="' + (cls || 'btn') + '" data-w="' + act + '"' + (W.busy ? ' disabled' : '') + '>' + label + '</button>';
+        let h = '', acts = '';
+        if (W.step === 'search') {
+          I.className = 'modal-ic info'; I.innerHTML = ICO('users'); T.textContent = 'เพิ่มพนักงาน';
+          h = (W.note ? '<p class="wz-ok">' + esc(W.note) + '</p>' : '') +
+            '<p class="hint">พิมพ์รหัสพนักงาน แล้วกด “ตรวจสอบ” ระบบจะแสดงรายชื่อที่ตรงและที่ใกล้เคียงให้เลือก</p>' +
+            '<label class="field"><span>รหัสพนักงาน</span><input id="wizQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search" style="text-transform:uppercase" value="' + esc(W.q) + '" placeholder="เช่น 112 หรือ 112-5-69" /></label>' + err +
+            '<div id="wizQuick">' + wizQuickHtml() + '</div>';
+          acts = btn(S.rows.length ? 'เสร็จสิ้น' : 'ปิด', 'close') + btn(W.busy ? 'กำลังตรวจสอบ...' : 'ตรวจสอบ', 'check', 'primary-btn');
+        } else if (W.step === 'results') {
+          I.className = 'modal-ic info'; I.innerHTML = ICO('users'); T.textContent = 'เลือกพนักงาน';
+          const tk = wizTaken();
+          if (!W.cands.length) h = '<p class="wz-none">ไม่พบพนักงานรหัส “' + esc(W.q) + '”<br><small>ตรวจรหัสอีกครั้ง หรือกรอกชื่อเองได้</small></p>';
+          else h = '<p class="hint">ผลการค้นหา “' + esc(W.q) + '” · ' + W.cands.length + ' รายการ — แตะชื่อที่ต้องการ</p><div class="cand-list">' + W.cands.map((c, i) => {
+            const id = c.id.toUpperCase(), off = (c.taken || tk[id]) ? 'แจ้งเบิกรอบนี้แล้ว' : inRows(id) ? 'อยู่ในรายการแล้ว' : '';
+            return '<button type="button" class="cand" data-w="pick" data-i="' + i + '"' + (off ? ' disabled' : '') + '><span class="cd-t"><b>' + esc(c.name || c.id) + '</b><small>' + esc(c.id) + (c.position ? ' · ' + esc(c.position) : '') + '</small></span><em class="cd-tag ' + (off ? 'off' : c.match === 'exact' ? 'ok' : 'near') + '">' + (off || (c.match === 'exact' ? 'ตรงกัน' : 'ใกล้เคียง')) + '</em></button>';
+          }).join('') + '</div>' + (W.more ? '<p class="hint">ยังมีอีก ' + W.more + ' รายการ — พิมพ์รหัสให้ครบขึ้นเพื่อกรอง</p>' : '');
+          h += '<button type="button" class="wz-link" data-w="manual">ไม่พบรายชื่อ? กรอกชื่อเอง</button>';
+          acts = btn(S.rows.length ? 'เสร็จสิ้น' : 'ปิด', 'close') + btn('ค้นหาใหม่', 'toSearch', 'primary-btn');
+        } else if (W.step === 'manual') {
+          I.className = 'modal-ic warn'; I.innerHTML = ICO('alert'); T.textContent = 'กรอกชื่อเอง';
+          h = '<p class="hint">ใช้เมื่อไม่พบรหัสในทะเบียน — ข้อมูลที่กรอกเองไม่ได้ตรวจกับทะเบียน กรุณาตรวจรหัสและชื่อให้ถูกต้อง</p>' +
+            '<label class="field"><span>รหัสพนักงาน</span><input id="wizId" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" value="' + esc(W.manId) + '" /></label>' +
+            '<label class="field"><span>ชื่อ-นามสกุล</span><input id="wizName" autocomplete="off" value="' + esc(W.manName) + '" placeholder="กรอกชื่อ-นามสกุล" /></label>' + err;
+          acts = btn('ย้อนกลับ', 'back') + btn('ถัดไป', 'manualNext', 'primary-btn');
+        } else {   /* amount */
+          const s = W.sel, max = S.adv.max, chips = [500, 1000, 1500, 2000, 3000, 4000, 5000].filter((x) => x <= max), ed = W.edit >= 0;
+          I.className = 'modal-ic ok'; I.innerHTML = ICO('cash'); T.textContent = ed ? 'แก้ไขยอดเบิก' : 'ระบุจำนวนเงินที่เบิก';
+          h = '<div class="wz-sel"><b>' + esc(s.name) + '</b><small>' + esc(s.id) + (s.position ? ' · ' + esc(s.position) : '') + (s.manual ? ' · กรอกเอง' : '') + '</small></div>' +
+            '<label class="field"><span>จำนวนเงิน (บาท) · ไม่เกิน ' + baht(max) + '</span><input id="wizAmt" type="number" inputmode="decimal" min="1" max="' + max + '" step="any" enterkeyhint="done" value="' + esc(W.amount) + '" placeholder="เช่น 1000" /></label>' +
+            '<div class="amt-chips">' + chips.map((x) => '<button type="button" class="fchip" data-w="amt" data-v="' + x + '">' + x.toLocaleString('th-TH') + '</button>').join('') + '</div>' + err;
+          acts = (ed ? btn('ยกเลิก', 'close') : btn('ย้อนกลับ', 'back')) + btn(ed ? 'บันทึกยอด' : 'เพิ่มในรายการ', 'add', 'primary-btn');
         }
+        B.innerHTML = h; A.innerHTML = acts;
+        if (!W.busy) { const f = B.querySelector('input'); if (f) setTimeout(() => { try { f.focus(); } catch (e) {} }, 60); }
+      }
+      function wizSelect(sel, from) { Object.assign(W, {sel, back: from, amount: '', err: '', step: 'amount'}); wizDraw(); }
+      async function wizCheck() {
+        if (W.busy) return;
+        const q = String($('wizQ') ? $('wizQ').value : W.q).replace(/\s+/g, '').toUpperCase(); W.q = q; W.note = '';
+        if (q.length < 2) { W.err = 'กรุณากรอกรหัสพนักงานอย่างน้อย 2 ตัวอักษร'; return wizDraw(); }
+        W.err = ''; W.busy = true; wizDraw();
+        try { const r = await run('deptLookupEmp', S.token, q); W.cands = r.items || []; W.more = r.more || 0; W.step = 'results'; W.back = 'search'; }
+        catch (err) { W.err = msg(err); W.step = 'search'; }
+        W.busy = false; wizDraw();
+      }
+      function wizManual() {
+        const id = String(W.manId || '').trim().toUpperCase(), name = String(W.manName || '').trim().replace(/\s+/g, ' ');
+        if (!ID_OK.test(id)) { W.err = 'รหัสพนักงานไม่ถูกต้อง (ใช้ A-Z, 0-9, -)'; return wizDraw(); }
+        if (!name) { W.err = 'กรุณากรอกชื่อ-นามสกุล'; return wizDraw(); }
+        if (name.length > 100 || /^[=+\-@]/.test(name)) { W.err = 'ชื่อยาวเกินไปหรือมีอักขระที่ไม่อนุญาต'; return wizDraw(); }
+        if (inRows(id)) { W.err = 'พนักงานคนนี้อยู่ในรายการแล้ว'; return wizDraw(); }
+        wizSelect({id, name, position: '', manual: true}, 'manual');
+      }
+      function wizAdd() {
+        const s = W.sel, max = S.adv.max; W.amount = $('wizAmt') ? $('wizAmt').value : W.amount; const amt = num(W.amount);
+        if (!(amt > 0)) { W.err = 'กรุณากรอกจำนวนเงิน'; return wizDraw(); }
+        if (amt > max) { W.err = 'จำนวนเงินสูงเกินกำหนด (ไม่เกิน ' + baht(max) + ' ต่อรายการ)'; return wizDraw(); }
+        if (W.edit >= 0) { const r = S.rows[W.edit]; if (r) r.amount = String(amt); drawRows(); closeWiz(); return showToast('แก้ยอดแล้ว'); }
+        if (inRows(s.id)) { W.err = 'พนักงานคนนี้อยู่ในรายการแล้ว'; return wizDraw(); }
+        if (S.rows.length >= S.adv.rowsMax) { W.err = 'เพิ่มได้ไม่เกิน ' + S.adv.rowsMax + ' คนต่อครั้ง'; return wizDraw(); }
+        S.rows.push(newRow({id: s.id.toUpperCase(), name: s.name, position: s.position, amount: String(amt)})); drawRows();
+        Object.assign(W, {step: 'search', back: 'search', q: '', cands: [], more: 0, sel: null, amount: '', err: '', note: 'เพิ่ม ' + s.name + ' · ' + baht(amt) + ' แล้ว — พิมพ์รหัสคนถัดไป หรือกด “เสร็จสิ้น”'});
+        wizDraw();
+      }
+      async function wizUnsave(id) {
+        const r = ((S.adv && S.adv.saved) || []).find((x) => x.id.toUpperCase() === String(id).toUpperCase()); if (!r) return;
+        if (!(await ask('ลบออกจากรายชื่อที่เคยแจ้ง', '<p class="center">ลบ ' + esc(r.name || r.id) + ' ออกจากรายชื่อที่เคยแจ้งใช่หรือไม่?<br><small>ไม่กระทบคำขอเบิกที่เคยส่ง</small></p>', 'ลบ', {kind: 'warn', danger: true}))) return;
+        try { await run('deptSavedRemove', S.token, r.id); S.adv.saved = S.adv.saved.filter((x) => x !== r); W.note = 'ลบ ' + (r.name || r.id) + ' ออกจากรายชื่อที่เคยแจ้งแล้ว'; W.err = ''; }
+        catch (err) { W.err = msg(err); }
+        if (W.step === 'search') wizDraw();
+      }
+      $('wiz').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-w]'); if (!b || b.disabled) return;
+        const act = b.dataset.w;
+        if (act === 'close') return closeWiz();
+        if (act === 'toSearch') { W.step = 'search'; W.err = ''; return wizDraw(); }
+        if (act === 'back') { W.step = W.back || 'search'; W.err = ''; return wizDraw(); }
+        if (act === 'check') return wizCheck();
+        if (act === 'pick') { const c = W.cands[+b.dataset.i]; if (c) wizSelect({id: c.id, name: c.name, position: c.position}, 'results'); return; }
+        if (act === 'quick') { const r = wizQuick().find((x) => x.id === b.dataset.id); if (r) wizSelect({id: r.id, name: r.name, position: r.position}, 'search'); return; }
+        if (act === 'unsave') return wizUnsave(b.dataset.id);
+        if (act === 'manual') { Object.assign(W, {manId: ID_OK.test(W.q) ? W.q : '', manName: '', step: 'manual', back: W.step, err: ''}); return wizDraw(); }
+        if (act === 'manualNext') return wizManual();
+        if (act === 'amt') { if ($('wizAmt')) $('wizAmt').value = b.dataset.v; W.amount = b.dataset.v; return; }
+        if (act === 'add') return wizAdd();
+      });
+      $('wiz').addEventListener('input', (e) => {
+        const id = e.target.id, er = $('wizBody').querySelector('.err');
+        if (id === 'wizQ') { W.q = e.target.value.toUpperCase(); W.err = ''; W.note = ''; if (er) er.textContent = ''; $('wizQuick').innerHTML = wizQuickHtml(); }
+        else if (id === 'wizAmt') { W.amount = e.target.value; W.err = ''; if (er) er.textContent = ''; }
+        else if (id === 'wizId') W.manId = e.target.value.toUpperCase();
+        else if (id === 'wizName') W.manName = e.target.value;
+      });
+      $('wiz').addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        const id = e.target.id;
+        if (id === 'wizQ') { e.preventDefault(); wizCheck(); }
+        else if (id === 'wizAmt') { e.preventDefault(); wizAdd(); }
+        else if (id === 'wizId' || id === 'wizName') { e.preventDefault(); wizManual(); }
+      });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('wiz').hidden && $('modal').hidden) closeWiz(); });
+      async function submitRows(btn) {
+        const rows = S.rows.filter((r) => r.id && r.name && num(r.amount) > 0);
+        if (!rows.length) return showToast('กรุณาเพิ่มพนักงานอย่างน้อย 1 คน');
         const total = rows.reduce((s, r) => s + num(r.amount), 0);
-        if (!(await ask('ยืนยันการแจ้งเบิก', sumRows([['หน่วยงาน', esc(S.adv.name)], ['จำนวนพนักงาน', rows.length + ' คน'], ['ยอดรวม', baht(total)]]) + '<p class="hint">ส่งแล้วแก้ไขยอดไม่ได้ (ยกเลิกคำขอที่ยังรอพิจารณาได้ที่แท็บเงินเบิก)</p>', 'ส่งคำขอ'))) return;
+        const names = '<div class="sum-names">' + rows.map((r) => '<div><span>' + esc(r.name) + '<small>' + esc(r.id) + '</small></span><b>' + baht(num(r.amount)) + '</b></div>').join('') + '</div>';
+        if (!(await ask('ยืนยันการแจ้งเบิก', sumRows([['หน่วยงาน', esc(S.adv.name)], ['จำนวนพนักงาน', rows.length + ' คน'], ['ยอดรวม', baht(total)]]) + names + '<p class="hint">ส่งแล้วแก้ไขยอดไม่ได้ (ยกเลิกคำขอที่ยังรอพิจารณาได้ที่แท็บเงินเบิก) · ระบบจะจำรายชื่อไว้ให้เลือกครั้งต่อไป</p>', 'ส่งคำขอ'))) return;
         const done = busy(btn, 'กำลังส่งคำขอ...');
         try {
           const res = await run('deptSubmitAdvance', S.token, rows.map((r) => ({id: r.id.trim(), name: r.name.trim(), position: r.position, amount: r.amount})));
@@ -1124,8 +1293,8 @@
       /* ---------- ข้อมูลหน่วยงาน ---------- */
       function renderInfo() {
         const n = ((S.adv && S.adv.roster) || []).length, line = S.extra && S.extra.line;
-        $('infoBox').innerHTML = '<section class="hero dept"><p class="lbl">หน่วยงาน</p><p class="val">' + esc(S.name || '-') + '</p><div class="chips"><span class="chip">รหัส ' + esc(S.code || '-') + '</span></div></section>' +
-          '<article class="card panel"><h2>รายละเอียด</h2><div class="rows"><div class="row"><span>ชื่อหน่วยงาน</span><span>' + esc(S.name || '-') + '</span></div><div class="row"><span>รหัสหน่วยงาน</span><span>' + esc(S.code || '-') + '</span></div>' +
+        $('infoBox').innerHTML = '<section class="hero dept"><p class="lbl">หน่วยงาน</p><p class="val">' + esc(S.name || '-') + '</p></section>' +
+          '<article class="card panel"><h2>รายละเอียด</h2><div class="rows"><div class="row"><span>ชื่อหน่วยงาน</span><span>' + esc(S.name || '-') + '</span></div>' +
           '<div class="row"><span>พนักงานที่เลือกหน่วยงานนี้ในพอร์ทัล</span><span>' + n + ' คน</span></div><div class="row"><span>บัญชี LINE</span><span>' + (line ? 'ผูกแล้ว' : 'ยังไม่ได้ผูก') + '</span></div></div></article>';
       }
 
