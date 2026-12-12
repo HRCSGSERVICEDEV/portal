@@ -994,9 +994,13 @@
         done();
       });
       $('toPersonal').href = PORTAL_URL;
+      $('toPersonal').addEventListener('click', () => { try { localStorage.setItem('csg_last', 'user'); } catch (e) {} });   /* สลับไปบัญชีส่วนตัวโดยตั้งใจ → ไม่ให้เด้งกลับมาหน้านี้ */
       $('logoutBtn').addEventListener('click', async () => {
         if (!(await ask('ออกจากระบบ', '<p class="center">ต้องการออกจากระบบใช่หรือไม่?</p>', 'ออกจากระบบ', {danger: true}))) return;
-        run('logout', S.token).catch(() => {}); toLogin();
+        try { await run('logout', S.token); } catch (e) {}
+        toLogin();
+        try { localStorage.removeItem('csg_last'); sessionStorage.removeItem('csg_pick'); } catch (e) {}
+        location.href = PORTAL_URL;   /* ออกจากระบบด้วยตนเอง → กลับไปหน้าเลือกประเภทบัญชี */
       });
 
       /* ---------- โครงหน้า / การนำทาง ---------- */
@@ -1012,6 +1016,7 @@
       }
       async function enter(boot) {
         $('loginWrap').hidden = true; saveSess(); showSkeleton();
+        try { localStorage.setItem('csg_last', 'dept'); } catch (e) {}   /* จำว่าใช้บัญชีหน่วยงานล่าสุด → เปิดแอปใหม่แล้วมาหน้านี้เลย */
         if (!boot) { try { boot = await run('deptBootstrap', S.token); } catch (err) { if (!S.token) return; boot = {err: msg(err)}; } }
         if (!S.token) return;   /* เซสชันหมดอายุระหว่างโหลด: run() พาไปหน้าล็อกอินแล้ว */
         if (boot.profile) { S.uid = boot.profile.uid; S.code = boot.profile.code; S.name = boot.profile.name; }
