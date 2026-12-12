@@ -615,6 +615,9 @@
       .wz-sel small { display: block; color: #4b7c6f; font-size: 12px; }
       .amt-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
       #wiz .primary-btn:disabled { cursor: wait; }
+      .wz-mode { display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; border-radius: 14px; background: #eef2f6; }
+      .wz-mode button { flex: 1; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: #64748b; font-size: 14px; font-weight: 600; transition: background .15s, color .15s; }
+      .wz-mode button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(15,23,42,.12); }
     </style>
   </head>
   <body>
@@ -1167,6 +1170,7 @@
             (r.saved ? '<button type="button" class="cd-x" data-w="unsave" data-id="' + esc(r.id) + '" aria-label="ลบออกจากรายชื่อที่เคยแจ้ง">&times;</button>' : '') + '</div>';
         }).join('') + '</div>';
       }
+      const modeTabs = (cur) => '<div class="wz-mode"><button type="button" data-w="mode" data-m="search"' + (cur === 'search' ? ' class="on"' : '') + '>ค้นหาจากรหัส</button><button type="button" data-w="mode" data-m="manual"' + (cur === 'manual' ? ' class="on"' : '') + '>กรอกชื่อเอง</button></div>';
       function wizDraw() {
         const I = $('wizIcon'), T = $('wizTitle'), B = $('wizBody'), A = $('wizActions');
         const err = W.err ? '<p class="err" role="alert">' + esc(W.err) + '</p>' : '';
@@ -1174,7 +1178,7 @@
         let h = '', acts = '';
         if (W.step === 'search') {
           I.className = 'modal-ic info'; I.innerHTML = ICO('users'); T.textContent = 'เพิ่มพนักงาน';
-          h = (W.note ? '<p class="wz-ok">' + esc(W.note) + '</p>' : '') +
+          h = modeTabs('search') + (W.note ? '<p class="wz-ok">' + esc(W.note) + '</p>' : '') +
             '<p class="hint">พิมพ์รหัสพนักงาน แล้วกด “ตรวจสอบ” ระบบจะแสดงรายชื่อที่ตรงและที่ใกล้เคียงให้เลือก</p>' +
             '<label class="field"><span>รหัสพนักงาน</span><input id="wizQ" autocomplete="off" autocapitalize="characters" enterkeyhint="search" style="text-transform:uppercase" value="' + esc(W.q) + '" placeholder="เช่น 112 หรือ 112-5-69" /></label>' + err +
             '<div id="wizQuick">' + wizQuickHtml() + '</div>';
@@ -1191,10 +1195,10 @@
           acts = btn(S.rows.length ? 'เสร็จสิ้น' : 'ปิด', 'close') + btn('ค้นหาใหม่', 'toSearch', 'primary-btn');
         } else if (W.step === 'manual') {
           I.className = 'modal-ic warn'; I.innerHTML = ICO('alert'); T.textContent = 'กรอกชื่อเอง';
-          h = '<p class="hint">ใช้เมื่อไม่พบรหัสในทะเบียน — ข้อมูลที่กรอกเองไม่ได้ตรวจกับทะเบียน กรุณาตรวจรหัสและชื่อให้ถูกต้อง</p>' +
+          h = modeTabs('manual') + '<p class="hint">กรอกรหัสและชื่อเองได้เลย โดยไม่ต้องค้นหา — ข้อมูลที่กรอกเองไม่ได้ตรวจกับทะเบียน กรุณาตรวจรหัสและชื่อให้ถูกต้อง</p>' +
             '<label class="field"><span>รหัสพนักงาน</span><input id="wizId" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" value="' + esc(W.manId) + '" /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input id="wizName" autocomplete="off" value="' + esc(W.manName) + '" placeholder="กรอกชื่อ-นามสกุล" /></label>' + err;
-          acts = btn('ย้อนกลับ', 'back') + btn('ถัดไป', 'manualNext', 'primary-btn');
+          acts = btn(S.rows.length ? 'เสร็จสิ้น' : 'ปิด', 'close') + btn('ถัดไป', 'manualNext', 'primary-btn');
         } else {   /* amount */
           const s = W.sel, max = S.adv.max, chips = [500, 1000, 1500, 2000, 3000, 4000, 5000].filter((x) => x <= max), ed = W.edit >= 0;
           I.className = 'modal-ic ok'; I.innerHTML = ICO('cash'); T.textContent = ed ? 'แก้ไขยอดเบิก' : 'ระบุจำนวนเงินที่เบิก';
@@ -1253,6 +1257,11 @@
         if (act === 'quick') { const r = wizQuick().find((x) => x.id === b.dataset.id); if (r) wizSelect({id: r.id, name: r.name, position: r.position}, 'search'); return; }
         if (act === 'unsave') return wizUnsave(b.dataset.id);
         if (act === 'manual') { Object.assign(W, {manId: ID_OK.test(W.q) ? W.q : '', manName: '', step: 'manual', back: W.step, err: ''}); return wizDraw(); }
+        if (act === 'mode') {
+          if (b.dataset.m === 'manual' && W.step !== 'manual') { Object.assign(W, {manId: ID_OK.test(W.q) ? W.q : W.manId, step: 'manual', back: 'search', err: '', note: ''}); return wizDraw(); }
+          if (b.dataset.m === 'search' && W.step === 'manual') { Object.assign(W, {step: 'search', err: ''}); return wizDraw(); }
+          return;
+        }
         if (act === 'manualNext') return wizManual();
         if (act === 'amt') { if ($('wizAmt')) $('wizAmt').value = b.dataset.v; W.amount = b.dataset.v; return; }
         if (act === 'add') return wizAdd();
