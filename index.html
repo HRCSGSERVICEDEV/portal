@@ -1269,7 +1269,7 @@
 
       /* ---------- ดาวน์โหลดสลิป PDF (สร้างในเบราว์เซอร์ด้วย pdfmake + ฟอนต์ Sarabun โหลดเมื่อกดครั้งแรก) ---------- */
       const SLIP_EARN = ['ค่าแรง 8 ชม.', 'ค่าล่วงเวลา', 'รายได้พิเศษ (DAY OFF)', 'ค่าตำแหน่ง', 'ลาป่วย', 'วันหยุดนักขัตฤกษ์', 'วันหยุดพักร้อน', 'ค่าจุด', 'ค่าโทรศัพท์', 'เบี้ยขยัน', 'คืนเงินประกัน', 'อื่น ๆ'];
-      const SLIP_DED = ['เงินสมทบประกันสังคม', 'กองทุนสงเคราะห์', 'ภาษี', 'เครื่องแบบ / อุปกรณ์', 'เงินประกันการทำงาน', 'ค่าเช่าบ้าน', 'ค่าธรรมเนียมธนาคาร', 'ขาดงาน', 'ช่วยงานศพ', 'อื่น ๆ', 'เงินเบิกย่อย', 'เงินเบิกล่วงหน้า'];
+      const SLIP_DED = ['เงินสมทบประกันสังคม', 'กองทุนสงเคราะห์', 'ภาษี', 'เครื่องแบบ / อุปกรณ์', 'เงินประกันการทำงาน', 'ค่าเช่าบ้าน', 'ค่าธรรมเนียมธนาคาร', 'ช่วยงานศพ', 'อื่น ๆ', 'เงินเบิกย่อย', 'เงินเบิกล่วงหน้า'];
       const PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js'];
       const PDF_FONTS = {'Sarabun-Regular.ttf': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Regular.ttf', 'Sarabun-Bold.ttf': 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/sarabun/Sarabun-Bold.ttf'};
       let pdfReady = null, logoData = null;
@@ -1309,7 +1309,7 @@
           const find = (arr, lab) => (arr || []).find((e) => e.label === lab);
           const daily = Number(d.daily) || 0, fmtQ = (x) => String(+Number(x).toFixed(2));
           const mk = (labels, arr, earn) => {
-            const extra = (arr || []).map((e) => e.label).filter((l) => labels.indexOf(l) < 0);
+            const extra = (arr || []).map((e) => e.label).filter((l) => labels.indexOf(l) < 0 && l !== 'ขาดงาน');
             return labels.concat(extra).map((l) => { const e = find(arr, l), a = e ? Number(e.amount) || 0 : 0;
               let q = e && e.qty != null && e.qty !== '' ? Number(e.qty) : NaN, u = '';
               if (earn && l === 'ค่าแรง 8 ชม.' && a > 0) {   /* ไฟล์ไม่มีคอลัมน์จำนวนวัน → คำนวณจากรายวัน (ยอดรวม ÷ รายวัน) */
