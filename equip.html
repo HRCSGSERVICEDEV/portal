@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เบิกอุปกรณ์ — CSG Employee Portal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#17243a;--ink:#1f2937;--mut:#6b7280;--line:#e3e8ef;--bg:#f4f6fa;--card:#fff;--acc:#2563eb;--acc2:#1d4ed8;--ok:#15803d;--warn:#b45309;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Noto Sans Thai',system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px}
+header h1{font-size:19px;margin:0;font-weight:600}
+header a{color:#cbd5e1;text-decoration:none;font-size:14px}
+header a:hover{color:#fff}
+header .sp{flex:1}
+.wrap{max-width:1380px;margin:0 auto;padding:20px 28px;display:grid;grid-template-columns:1fr 370px;gap:22px;align-items:start}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;color:var(--mut)}
+.tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;font-size:14px;color:var(--ink)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=search]{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;width:240px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.in{border-color:var(--acc);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+.img{aspect-ratio:4/3;background:#eef1f6;display:flex;align-items:center;justify-content:center;color:#9aa5b8;font-size:38px;overflow:hidden}
+.img img{width:100%;height:100%;object-fit:cover;display:block}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.nm{font-weight:500;line-height:1.35;min-height:2.7em}
+.pr{font-weight:700;color:var(--navy);font-size:17px}
+.pr small{font-weight:400;color:var(--mut);font-size:13px}
+.btn{border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;background:var(--acc);color:#fff}
+.btn:hover{background:var(--acc2)}
+.btn:disabled{background:#b7c2d6;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.ghost:hover{background:#f1f4f9}
+.btn.red{background:#fff;color:var(--bad);border:1px solid #f1c0c0;font-weight:500;padding:6px 12px}
+.step{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.step button{width:40px;height:36px;border:0;background:#f1f4f9;cursor:pointer;font-size:18px}
+.step button:hover{background:#e3e8ef}
+.step span{font-weight:600}
+aside{position:sticky;top:16px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
+aside h2{margin:0 0 10px;font-size:17px}
+.lines{overflow:auto;flex:1;min-height:60px;margin:0 -6px;padding:0 6px}
+.ln{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ln .t{font-size:14px;line-height:1.35}
+.ln .s{font-weight:600;text-align:right}
+.ln .c{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+.ln .c button{width:26px;height:26px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+.ln .c a{color:var(--bad);cursor:pointer;margin-left:6px;font-size:13px}
+.tot{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin:12px 0}
+.pay{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.pay label{border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+.pay label.on{border-color:var(--acc);background:#eff5ff}
+.pay b{display:block}
+.pay small{color:var(--mut);display:block;margin-top:2px;line-height:1.4}
+.empty{color:var(--mut);text-align:center;padding:30px 0}
+.ord{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.ord .h{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.ord .h b{font-size:15px}
+.ord .h .sp{flex:1}
+.ord ul{margin:6px 0;padding-left:20px;color:#374151}
+.ord .m{color:var(--mut);font-size:13px;line-height:1.7}
+.badge{padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.b-w{background:#fef3c7;color:var(--warn)}.b-o{background:#dcfce7;color:var(--ok)}.b-r{background:#fee2e2;color:var(--bad)}.b-x{background:#e5e7eb;color:#4b5563}
+#toast{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 22px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:70vw}
+#toast.on{opacity:1}#toast.err{background:var(--bad)}
+.msg{max-width:520px;margin:90px auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px;text-align:center}
+.msg h2{margin-top:0}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>เบิกอุปกรณ์ / เครื่องแบบ</h1><span class="sp"></span><a id="back" href="#">← กลับหน้าพอร์ทัล</a></header>
+
+<div id="gate" class="msg hide"></div>
+
+<div id="app" class="wrap hide">
+  <main>
+    <div class="tabs"><button class="tab on" data-t="shop">เลือกอุปกรณ์</button><button class="tab" data-t="hist">ประวัติการเบิก</button></div>
+    <section id="shop">
+      <div class="bar"><div class="chips" id="chips"></div><input type="search" id="q" placeholder="ค้นหารายการ…"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+    <section id="hist" class="hide"></section>
+  </main>
+  <aside>
+    <h2>ตะกร้าของฉัน <span id="cn" style="color:var(--mut);font-weight:400;font-size:14px"></span></h2>
+    <div class="lines" id="lines"></div>
+    <div class="tot"><span>รวมทั้งหมด</span><span id="tot">0 บาท</span></div>
+    <div class="pay" id="pay"></div>
+    <button class="btn" id="go" disabled>ยืนยันการเบิก</button>
+    <button class="btn ghost" id="clr" style="margin-top:8px">ล้างตะกร้า</button>
+  </aside>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===== ตั้งค่า ===== */
+const API_URL = 'PASTE_APPS_SCRIPT_EXEC_URL_HERE';                 // URL ของเว็บแอป (ลงท้าย /exec) — ตัวเดียวกับที่ portal.html ใช้เรียก
+const PORTAL_URL = 'https://hrcsgservicedev.github.io/portal/';
+const TOKEN_KEY = '';   // ถ้าทราบชื่อคีย์ที่ portal.html เก็บ token ไว้ใน localStorage ใส่ที่นี่ · ว่าง = ค้นหา token จากข้อมูลที่พอร์ทัลเก็บไว้อัตโนมัติ
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const baht = n => Number(n || 0).toLocaleString('en-US');
+let TOKEN = '', DATA = null, CART = {}, CAT = 'ทั้งหมด', QRY = '', PAY = '';
+
+async function api(fn, ...args) {
+  const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({fn, args})});
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด'); return j.result;
+}
+function toast(m, err) { const t = $('toast'); t.textContent = m; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toast.h); toast.h = setTimeout(() => t.className = '', 3200); }
+
+/* token ของพนักงานที่ล็อกอินไว้ในพอร์ทัล (โดเมนเดียวกัน จึงอ่านร่วมกันได้) — token = UUID 2 ชุดต่อกัน */
+function tokenCandidates() {
+  const re = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/, out = [];
+  [localStorage, sessionStorage].forEach(st => {
+    try {
+      if (TOKEN_KEY && st.getItem(TOKEN_KEY)) { const m = st.getItem(TOKEN_KEY).match(re); if (m) out.push(m[0]); }
+      for (let i = 0; i < st.length; i++) { const m = (st.getItem(st.key(i)) || '').match(re); if (m && out.indexOf(m[0]) < 0) out.push(m[0]); }
+    } catch (e) {}
+  });
+  return out;
+}
+function gate(html) { $('app').classList.add('hide'); const g = $('gate'); g.classList.remove('hide'); g.innerHTML = html; }
+
+async function boot() {
+  $('back').href = PORTAL_URL;
+  if (/PASTE_/.test(API_URL)) return gate('<h2>ยังไม่ได้ตั้งค่า</h2><p>กรุณาใส่ URL ของเว็บแอป (ค่า <b>API_URL</b>) ในไฟล์ equip.html</p>');
+  let lastErr = '';
+  for (const tk of tokenCandidates()) {
+    try { DATA = await api('myEquipment', tk); TOKEN = tk; break; } catch (e) { lastErr = e.message; }
+  }
+  if (!TOKEN) return gate('<h2>กรุณาเข้าสู่ระบบก่อน</h2><p>' + esc(lastErr || 'ยังไม่พบการเข้าสู่ระบบของคุณ') + '</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="' + esc(PORTAL_URL) + '">ไปหน้าเข้าสู่ระบบพอร์ทัล</a></p>');
+  $('gate').classList.add('hide'); $('app').classList.remove('hide');
+  renderPay(); renderChips(); renderGrid(); renderCart();
+}
+
+/* ===== รายการ (การ์ด) ===== */
+function renderChips() {
+  const cats = ['ทั้งหมด'].concat(DATA.items.map(x => x.category).filter((c, i, a) => a.indexOf(c) === i));
+  $('chips').innerHTML = cats.map(c => '<button class="chip' + (c === CAT ? ' on' : '') + '" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('');
+}
+function cardHtml(x) {
+  const q = CART[x.id] || 0;
+  const img = x.image ? '<img src="' + esc(x.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent=\'👕\'">' : '👕';
+  return '<div class="card' + (q ? ' in' : '') + '" data-id="' + esc(x.id) + '"><div class="img">' + img + '</div><div class="cb"><div class="nm">' + esc(x.name) + '</div>' +
+    '<div class="pr">' + baht(x.price) + ' <small>บาท</small></div>' +
+    (q ? '<div class="step"><button data-a="dec">−</button><span>' + q + '</span><button data-a="inc">+</button></div>' : '<button class="btn" data-a="add">เพิ่มลงตะกร้า</button>') + '</div></div>';
+}
+function renderGrid() {
+  const k = QRY.trim().toLowerCase(), list = DATA.items.filter(x => (CAT === 'ทั้งหมด' || x.category === CAT) && (!k || x.name.toLowerCase().indexOf(k) >= 0));
+  $('grid').innerHTML = list.length ? list.map(cardHtml).join('') : '<div class="empty" style="grid-column:1/-1">ไม่พบรายการ</div>';
+}
+function setQty(id, q) {
+  q = Math.max(0, Math.min(DATA.maxQty, q)); if (q) CART[id] = q; else delete CART[id];
+  renderGrid(); renderCart();
+}
+
+/* ===== ตะกร้า + วิธีชำระเงิน ===== */
+function cartLines() { return Object.keys(CART).map(id => { const x = DATA.items.find(i => i.id === id); return x ? {x, q: CART[id]} : null; }).filter(Boolean); }
+function renderCart() {
+  const L = cartLines(), total = L.reduce((a, l) => a + l.x.price * l.q, 0), n = L.reduce((a, l) => a + l.q, 0);
+  $('cn').textContent = n ? '(' + n + ' ชิ้น)' : '';
+  $('lines').innerHTML = L.length ? L.map(l => '<div class="ln" data-id="' + esc(l.x.id) + '"><div class="t">' + esc(l.x.name) + '</div><div class="s">' + baht(l.x.price * l.q) + '</div>' +
+    '<div class="c"><button data-a="dec">−</button><b style="color:var(--ink)">' + l.q + '</b><button data-a="inc">+</button> × ' + baht(l.x.price) + '<a data-a="del">ลบ</a></div></div>').join('') : '<div class="empty">ยังไม่มีรายการในตะกร้า</div>';
+  $('tot').textContent = baht(total) + ' บาท';
+  $('go').disabled = !L.length || !PAY;
+}
+function renderPay() {
+  const hints = {transfer: DATA.transferInfo, payroll: 'หักจากเงินเดือนตามงวดที่ผู้ดูแลระบบกำหนดเมื่ออนุมัติ'};
+  $('pay').innerHTML = Object.keys(DATA.pay).map(k => '<label class="' + (PAY === k ? 'on' : '') + '"><input type="radio" name="pay" value="' + k + '"' + (PAY === k ? ' checked' : '') + '><span><b>' + esc(DATA.pay[k]) + '</b><small>' + esc(hints[k] || '') + '</small></span></label>').join('');
+}
+
+/* ===== ประวัติ ===== */
+const BADGE = {'รอดำเนินการ': 'b-w', 'อนุมัติ': 'b-o', 'ส่งมอบแล้ว': 'b-o', 'ไม่อนุมัติ': 'b-r', 'ยกเลิก': 'b-x'};
+const dt = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('th-TH', {dateStyle: 'medium', timeStyle: 'short'}); };
+async function loadHist() {
+  const el = $('hist'); el.innerHTML = '<div class="empty">กำลังโหลด…</div>';
+  try {
+    const list = await api('myEquipOrders', TOKEN);
+    el.innerHTML = list.length ? list.map(o => '<div class="ord"><div class="h"><b>' + esc(o.id) + '</b><span class="badge ' + (BADGE[o.status] || 'b-x') + '">' + esc(o.status) + '</span><span class="sp"></span><b>' + baht(o.total) + ' บาท</b></div>' +
+      '<ul>' + o.items.map(i => '<li>' + esc(i.name) + ' × ' + i.qty + ' <span style="color:var(--mut)">(' + baht(i.price * i.qty) + ')</span></li>').join('') + '</ul>' +
+      '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + ' · ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') +
+      (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + '</div>' +
+      (o.status === 'รอดำเนินการ' ? '<div style="margin-top:8px"><button class="btn red" data-cancel="' + esc(o.id) + '">ยกเลิกคำขอ</button></div>' : '') + '</div>').join('') : '<div class="empty">ยังไม่มีประวัติการเบิก</div>';
+  } catch (e) { el.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+/* ===== events ===== */
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.classList.contains('tab')) {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b === t));
+    $('shop').classList.toggle('hide', t.dataset.t !== 'shop'); $('hist').classList.toggle('hide', t.dataset.t !== 'hist');
+    if (t.dataset.t === 'hist') loadHist(); return;
+  }
+  if (t.dataset.c) { CAT = t.dataset.c; renderChips(); renderGrid(); return; }
+  const a = t.dataset.a, row = t.closest('[data-id]');
+  if (a && row) { const id = row.dataset.id, q = CART[id] || 0; setQty(id, a === 'add' ? 1 : a === 'inc' ? q + 1 : a === 'dec' ? q - 1 : 0); return; }
+  if (t.dataset.cancel) {
+    if (!confirm('ยืนยันยกเลิกคำขอ ' + t.dataset.cancel + ' ?')) return;
+    try { await api('cancelEquipOrder', TOKEN, t.dataset.cancel); toast('ยกเลิกคำขอแล้ว'); loadHist(); } catch (er) { toast(er.message, 1); }
+  }
+});
+$('q').addEventListener('input', e => { QRY = e.target.value; renderGrid(); });
+$('pay').addEventListener('change', e => { PAY = e.target.value; renderPay(); renderCart(); });
+$('clr').onclick = () => { if (Object.keys(CART).length && confirm('ล้างตะกร้าทั้งหมด?')) { CART = {}; renderGrid(); renderCart(); } };
+$('go').onclick = async () => {
+  const L = cartLines(), total = L.reduce((a, l) => a + l.x.price * l.q, 0);
+  if (!L.length || !PAY) return;
+  if (!confirm('ยืนยันเบิก ' + L.length + ' รายการ รวม ' + baht(total) + ' บาท\nชำระโดย: ' + DATA.pay[PAY] + ' ?')) return;
+  $('go').disabled = true;
+  try {
+    const r = await api('submitEquipOrder', TOKEN, L.map(l => ({id: l.x.id, qty: l.q})), PAY);
+    toast('ส่งคำขอเรียบร้อย เลขที่ ' + r.id); CART = {}; renderGrid(); renderCart();
+    document.querySelector('.tab[data-t="hist"]').click();
+  } catch (er) { toast(er.message, 1); renderCart(); }
+};
+boot();
+</script>
+</body>
+</html>
