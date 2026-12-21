@@ -108,7 +108,7 @@ const TOKEN_KEY = 'csg_sess';   // portal.html เก็บ {v, t: token, r: rol
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const baht = n => Number(n || 0).toLocaleString('en-US');
-let TOKEN = '', DATA = null, CART = {}, CAT = 'ทั้งหมด', QRY = '', PAY = '';
+let TOKEN = '', CODE = '', DATA = null, CART = {}, CAT = 'ทั้งหมด', QRY = '', PAY = '';
 
 async function api(fn, ...args) {
   const r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({fn, args})});
@@ -132,13 +132,23 @@ function gate(html) { $('app').classList.add('hide'); const g = $('gate'); g.cla
 async function boot() {
   $('back').href = PORTAL_URL;
   if (/PASTE_/.test(API_URL)) return gate('<h2>ยังไม่ได้ตั้งค่า</h2><p>กรุณาใส่ URL ของเว็บแอป (ค่า <b>API_URL</b>) ในไฟล์ equip.html</p>');
-  let lastErr = '';
+  let lastErr = '', codeErr = '';
+  try { CODE = sessionStorage.getItem('eq_code') || ''; } catch (e) {}
   for (const tk of tokenCandidates()) {
-    try { DATA = await api('myEquipment', tk); TOKEN = tk; break; } catch (e) { lastErr = e.message; }
+    try { DATA = await api('myEquipment', tk, CODE); TOKEN = tk; break; }
+    catch (e) { if (/^รหัสเข้าถึง|ลองผิดหลายครั้ง/.test(e.message)) { TOKEN = tk; codeErr = e.message; try { sessionStorage.removeItem('eq_code'); } catch (x) {} CODE = ''; break; } lastErr = e.message; }
   }
+  if (TOKEN && (!DATA || DATA.locked)) return codeGate(codeErr);
   if (!TOKEN) return gate('<h2>กรุณาเข้าสู่ระบบก่อน</h2><p>' + esc(lastErr || 'ยังไม่พบการเข้าสู่ระบบของคุณ') + '</p><p><a class="btn" style="display:inline-block;text-decoration:none" href="' + esc(PORTAL_URL) + '">ไปหน้าเข้าสู่ระบบพอร์ทัล</a></p>');
   $('gate').classList.add('hide'); $('app').classList.remove('hide');
   renderPay(); renderChips(); renderGrid(); renderCart();
+}
+
+function codeGate(err) {
+  gate('<h2>ระบบเบิกอุปกรณ์อยู่ระหว่างทดสอบ</h2><p>กรุณากรอกรหัสเข้าถึงเพื่อเข้าใช้งาน</p>' + (err ? '<p style="color:var(--bad)">' + esc(err) + '</p>' : '') +
+    '<form id="cf"><input id="cc" type="password" autocomplete="off" placeholder="รหัสเข้าถึง" style="padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;width:220px"> <button class="btn">เข้าสู่หน้า</button></form>');
+  $('cf').onsubmit = e => { e.preventDefault(); const v = $('cc').value.trim(); if (!v) return; try { sessionStorage.setItem('eq_code', v); } catch (x) {} boot(); };
+  $('cc').focus();
 }
 
 /* ===== รายการ (การ์ด) ===== */
@@ -183,7 +193,7 @@ const dt = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString
 async function loadHist() {
   const el = $('hist'); el.innerHTML = '<div class="empty">กำลังโหลด…</div>';
   try {
-    const list = await api('myEquipOrders', TOKEN);
+    const list = await api('myEquipOrders', TOKEN, CODE);
     el.innerHTML = list.length ? list.map(o => '<div class="ord"><div class="h"><b>' + esc(o.id) + '</b><span class="badge ' + (BADGE[o.status] || 'b-x') + '">' + esc(o.status) + '</span><span class="sp"></span><b>' + baht(o.total) + ' บาท</b></div>' +
       '<ul>' + o.items.map(i => '<li>' + esc(i.name) + ' × ' + i.qty + ' <span style="color:var(--mut)">(' + baht(i.price * i.qty) + ')</span></li>').join('') + '</ul>' +
       '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + ' · ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') +
@@ -205,7 +215,7 @@ document.addEventListener('click', async e => {
   if (a && row) { const id = row.dataset.id, q = CART[id] || 0; setQty(id, a === 'add' ? 1 : a === 'inc' ? q + 1 : a === 'dec' ? q - 1 : 0); return; }
   if (t.dataset.cancel) {
     if (!confirm('ยืนยันยกเลิกคำขอ ' + t.dataset.cancel + ' ?')) return;
-    try { await api('cancelEquipOrder', TOKEN, t.dataset.cancel); toast('ยกเลิกคำขอแล้ว'); loadHist(); } catch (er) { toast(er.message, 1); }
+    try { await api('cancelEquipOrder', TOKEN, t.dataset.cancel, CODE); toast('ยกเลิกคำขอแล้ว'); loadHist(); } catch (er) { toast(er.message, 1); }
   }
 });
 $('q').addEventListener('input', e => { QRY = e.target.value; renderGrid(); });
@@ -217,7 +227,7 @@ $('go').onclick = async () => {
   if (!confirm('ยืนยันเบิก ' + L.length + ' รายการ รวม ' + baht(total) + ' บาท\nชำระโดย: ' + DATA.pay[PAY] + ' ?')) return;
   $('go').disabled = true;
   try {
-    const r = await api('submitEquipOrder', TOKEN, L.map(l => ({id: l.x.id, qty: l.q})), PAY);
+    const r = await api('submitEquipOrder', TOKEN, L.map(l => ({id: l.x.id, qty: l.q})), PAY, CODE);
     toast('ส่งคำขอเรียบร้อย เลขที่ ' + r.id); CART = {}; renderGrid(); renderCart();
     document.querySelector('.tab[data-t="hist"]').click();
   } catch (er) { toast(er.message, 1); renderCart(); }
