@@ -101,9 +101,9 @@ aside h2{margin:0 0 10px;font-size:17px}
 
 <script>
 /* ===== ตั้งค่า ===== */
-const API_URL = 'PASTE_APPS_SCRIPT_EXEC_URL_HERE';                 // URL ของเว็บแอป (ลงท้าย /exec) — ตัวเดียวกับที่ portal.html ใช้เรียก
+const API_URL = 'https://script.google.com/macros/s/AKfycbwURXMXUu6qmN-uY2Ra3W_8ojNTl_5YkEttQBqqIB-d2JYCAFVgU_kEbRvNx2OYMYA/exec';   // ตัวเดียวกับ GAS_URL ใน portal.html
 const PORTAL_URL = 'https://hrcsgservicedev.github.io/portal/';
-const TOKEN_KEY = '';   // ถ้าทราบชื่อคีย์ที่ portal.html เก็บ token ไว้ใน localStorage ใส่ที่นี่ · ว่าง = ค้นหา token จากข้อมูลที่พอร์ทัลเก็บไว้อัตโนมัติ
+const TOKEN_KEY = 'csg_sess';   // portal.html เก็บ {v, t: token, r: role, n: name} ไว้ใน localStorage คีย์นี้
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -121,7 +121,7 @@ function tokenCandidates() {
   const re = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/, out = [];
   [localStorage, sessionStorage].forEach(st => {
     try {
-      if (TOKEN_KEY && st.getItem(TOKEN_KEY)) { const m = st.getItem(TOKEN_KEY).match(re); if (m) out.push(m[0]); }
+      try { const o = JSON.parse(st.getItem(TOKEN_KEY) || 'null'); if (o && o.t && o.r !== 'dept') out.push(String(o.t)); } catch (e) {}
       for (let i = 0; i < st.length; i++) { const m = (st.getItem(st.key(i)) || '').match(re); if (m && out.indexOf(m[0]) < 0) out.push(m[0]); }
     } catch (e) {}
   });

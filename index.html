@@ -712,6 +712,7 @@
       <button class="bn" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>แจ้งเบิก</span></button>
       <button class="bn" data-page="time"><svg class="icon"><use href="#i-clock"></use></svg><span>วันทำงาน</span></button>
       <button class="bn" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
+      <button class="bn" data-href="equip.html"><svg class="icon"><use href="#i-tool"></use></svg><span>เบิกอุปกรณ์</span></button>
     </nav>
 
     <!-- ===== ประกาศหน้าแรก (ป๊อปอัพ) ===== -->
@@ -1185,7 +1186,7 @@
         if (page === 'docs') loadDocs();
         if (page === 'devices') loadDevices();
       }
-      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => { if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); }));
 
       function render() {
         if (!S.data) return;
