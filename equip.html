@@ -127,7 +127,12 @@ main{max-width:600px;margin:0 auto;padding:16px 14px calc(104px + var(--safe-b))
 .ord .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .ord .row:last-of-type{border-bottom:0}
 .ord .m{margin-top:8px;color:var(--muted);font-size:12px;line-height:1.7}
-.ord .btn{margin-top:10px}
+.ord .btn,.ord .primary-btn{margin-top:10px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);margin:4px 0 10px}
+.flow div{position:relative;padding-top:20px;text-align:center;font-size:11px;line-height:1.35;color:#94a3b8}
+.flow div::before{content:"";position:absolute;top:2px;left:calc(50% - 6px);width:12px;height:12px;border-radius:50%;background:var(--line);z-index:1}
+.flow div+div::after{content:"";position:absolute;top:7px;right:50%;width:100%;height:2px;background:var(--line)}
+.flow .on{color:var(--green);font-weight:600}.flow .on::before,.flow .on::after{background:var(--green)}
 .loading{padding:30px;text-align:center;color:#a0aec0}
 
 /* หน้าจอแจ้ง/กรอกรหัส (สไตล์หน้า login) */
@@ -300,19 +305,25 @@ function renderPay() {
 function openSheet(v) { $('mask').classList.toggle('show', v); $('sheet').classList.toggle('show', v); document.body.style.overflow = v ? 'hidden' : ''; }
 
 /* ===== ประวัติ ===== */
-const TAGC = {'รอดำเนินการ': 'wait', 'อนุมัติ': 'ok', 'ส่งมอบแล้ว': 'ok', 'ไม่อนุมัติ': 'no', 'ยกเลิก': 'off'};
+const TAGC = {'รอดำเนินการ': 'wait', 'กำลังจัดเตรียม': 'wait', 'กำลังจัดส่งโดยสายตรวจ': 'ok', 'เสร็จสิ้น': 'ok', 'ไม่อนุมัติ': 'no', 'ยกเลิก': 'off'};
+const FLOW = ['รอดำเนินการ', 'กำลังจัดเตรียม', 'กำลังจัดส่งโดยสายตรวจ', 'เสร็จสิ้น'];
+function flowHtml(s) {
+  const n = FLOW.indexOf(s); if (n < 0) return '';
+  return '<div class="flow">' + ['แจ้งเบิก', 'จัดเตรียม', 'จัดส่ง', 'เสร็จสิ้น'].map((l, i) => '<div class="' + (i <= n ? 'on' : '') + '">' + l + '</div>').join('') + '</div>';
+}
 const dt = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('th-TH', {dateStyle: 'medium', timeStyle: 'short'}); };
-async function loadHist() {
-  const el = $('hist'); el.innerHTML = '<div class="loading">กำลังโหลด...</div>';
+async function loadHist(silent) {
+  const el = $('hist'); if (!silent) el.innerHTML = '<div class="loading">กำลังโหลด...</div>';
   try {
     const list = await api('myEquipOrders', TOKEN, CODE);
-    el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' +
+    el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' + flowHtml(o.status) +
       o.items.map(i => '<div class="row"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + baht(i.price * i.qty) + '</b></div>').join('') +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><b>รวม</b><b style="font-size:17px">' + baht(o.total) + '</b></div>' +
-      '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + '</div>' +
+      '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
+      (o.status === 'กำลังจัดส่งโดยสายตรวจ' ? '<button class="primary-btn" data-recv="' + esc(o.id) + '">ได้รับอุปกรณ์แล้ว</button>' : '') +
       (o.status === 'รอดำเนินการ' ? '<button class="btn danger" data-cancel="' + esc(o.id) + '">ยกเลิกคำขอ</button>' : '') + '</article>').join('')
       : '<div class="empty"><b>ยังไม่มีประวัติการเบิก</b><span>คำขอที่ส่งแล้วจะแสดงที่นี่</span></div>';
-  } catch (e) { el.innerHTML = '<div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(e.message) + '</span></div>'; }
+  } catch (e) { if (!silent) el.innerHTML = '<div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(e.message) + '</span></div>'; }
 }
 function showTab(t) {
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -328,6 +339,13 @@ document.addEventListener('click', async e => {
   const chip = t.closest('.chip'); if (chip) { CAT = chip.dataset.c; renderChips(); renderGrid(); return; }
   const a = t.closest('[data-a]'), row = t.closest('[data-id]');
   if (a && row) { const id = row.dataset.id, q = CART[id] || 0, k = a.dataset.a; setQty(id, k === 'add' ? 1 : k === 'inc' ? q + 1 : k === 'dec' ? q - 1 : 0); return; }
+  const rv = t.closest('[data-recv]');
+  if (rv) {
+    if (!(await ask('ได้รับอุปกรณ์แล้ว', 'ยืนยันว่าได้รับอุปกรณ์ของคำขอ ' + esc(rv.dataset.recv) + ' ครบแล้ว?', 'ได้รับแล้ว'))) return;
+    rv.disabled = true;
+    try { await api('confirmEquipReceived', TOKEN, rv.dataset.recv, CODE); toast('เสร็จสิ้นเรียบร้อย'); } catch (er) { toast(er.message, 1); }
+    loadHist(); return;
+  }
   const c = t.closest('[data-cancel]');
   if (c) {
     if (!(await ask('ยกเลิกคำขอ', 'ยืนยันยกเลิกคำขอ ' + esc(c.dataset.cancel) + ' ?', 'ยกเลิกคำขอ'))) return;
@@ -349,6 +367,10 @@ $('go').onclick = async () => {
     CART = {}; renderGrid(); renderCart(); openSheet(false); toast('ส่งคำขอเรียบร้อย เลขที่ ' + r.id); showTab('hist');
   } catch (er) { toast(er.message, 1); renderCart(); }
 };
+/* อัปเดตสเตทเองขณะเปิดดูประวัติ */
+const refreshHist = () => { if (TOKEN && !document.hidden && !$('hist').hidden && $('modal').hidden) loadHist(true); };
+setInterval(refreshHist, 30000);
+document.addEventListener('visibilitychange', refreshHist);
 boot();
 </script>
 </body>
