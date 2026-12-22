@@ -321,6 +321,9 @@
       .bn.active::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 4px 4px; background: var(--green); }
       .bn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+      .subnav { display: flex; gap: 4px; margin-bottom: 14px; padding: 4px; border-radius: 14px; background: #e6ebf0; }
+      .subnav .sb { flex: 1; min-height: 42px; padding: 0 8px; border: 0; border-radius: 11px; background: transparent; color: #64748b; font-size: 14px; font-weight: 600; }
+      .subnav .sb.on { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(15,23,42,.1); }
       .toast { position: fixed; right: 14px; bottom: calc(var(--nav-h) + var(--safe-b) + 14px); left: 14px; z-index: 300; visibility: hidden; max-width: 560px; margin: 0 auto; padding: 13px 16px; border-radius: 14px; background: var(--navy); color: #fff; font-size: 14px; text-align: center; opacity: 0; box-shadow: 0 12px 30px rgba(15,23,42,.25); transform: translateY(10px); transition: .25s; }
       .toast.show { visibility: visible; opacity: 1; transform: translateY(0); }
       .loading { padding: 40px; text-align: center; color: #a0aec0; }
@@ -650,6 +653,8 @@
         <p class="page-sub" id="pageSub"></p>
       </section>
 
+      <div class="subnav" id="subnav" hidden></div>
+
       <label class="month-pick" id="monthPick"><span>เดือนที่แสดง</span>
         <select id="monthSelect" aria-label="เลือกเดือน"></select>
       </label>
@@ -706,13 +711,10 @@
     </main>
 
     <nav class="bnav" id="nav" aria-label="เมนูหลัก">
-      <button class="bn active" data-page="overview"><svg class="icon"><use href="#i-home"></use></svg><span>ภาพรวม</span></button>
-      <button class="bn" data-page="payslip"><svg class="icon"><use href="#i-wallet"></use></svg><span>สลิป</span></button>
-      <button class="bn" data-page="advance"><svg class="icon"><use href="#i-cash"></use></svg><span>เงินเบิก</span></button>
-      <button class="bn" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>แจ้งเบิก</span></button>
-      <button class="bn" data-page="time"><svg class="icon"><use href="#i-clock"></use></svg><span>วันทำงาน</span></button>
-      <button class="bn" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
-      <button class="bn" data-href="equip.html" style="display:none"><!-- ซ่อนระหว่างทดสอบ: ลบ style นี้เมื่อเปิดใช้งานจริง --><svg class="icon"><use href="#i-tool"></use></svg><span>เบิกอุปกรณ์</span></button>
+      <button class="bn active" data-group="overview" data-page="overview"><svg class="icon"><use href="#i-home"></use></svg><span>ภาพรวม</span></button>
+      <button class="bn" data-group="money" data-page="payslip"><svg class="icon"><use href="#i-wallet"></use></svg><span>เงินเดือน</span></button>
+      <button class="bn" data-group="claim" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>เบิก</span></button>
+      <button class="bn" data-group="me" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
     </nav>
 
     <!-- ===== ประกาศหน้าแรก (ป๊อปอัพ) ===== -->
@@ -775,6 +777,21 @@
       const pshort = (p) => TH_S[+p.slice(5) - 1];
       const PAGE_TITLES = {overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน', devices:'จัดการอุปกรณ์'};
       const MONTH_PAGES = ['overview', 'payslip', 'advance'];
+      /* จัดกลุ่มเมนูล่างเหลือ 4 แท็บ — หน้าประเภทเดียวกันรวมอยู่แท็บเดียว สลับด้วยแถบย่อยใต้หัวเรื่อง (.subnav) */
+      const EQUIP_VISIBLE = true;    /* เปิดเป็น true เมื่อเปิดระบบเบิกอุปกรณ์จริง (ให้ตรงกับ EQUIP_OPEN ใน code.gs) */
+      const GROUPS = {
+        money: [['payslip', 'สลิปเงินเดือน'], ['advance', 'เงินเบิก']],
+        claim: [['request', 'แจ้งเบิกเงิน'], ['equip', 'เบิกอุปกรณ์', 'equip.html']],
+        me: [['docs', 'ข้อมูลส่วนตัว'], ['time', 'วันทำงาน']]
+      };
+      function groupOf(page) { if (page === 'overview') return 'overview'; return Object.keys(GROUPS).find((k) => GROUPS[k].some((x) => x[0] === page)) || ''; }
+      function markNav(page) { const g = groupOf(page); document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.group === g)); }
+      function renderSubnav(page) {
+        const el = $('subnav'), items = (GROUPS[groupOf(page)] || []).filter((x) => x[0] !== 'equip' || EQUIP_VISIBLE);
+        if (items.length < 2) { el.hidden = true; el.innerHTML = ''; return; }
+        el.hidden = false;
+        el.innerHTML = items.map((x) => '<button type="button" class="sb' + (x[0] === page ? ' on' : '') + (x[0] === 'request' && !advOn() ? ' soon' : '') + '" data-page="' + x[0] + '"' + (x[2] ? ' data-href="' + x[2] + '"' : '') + '>' + x[1] + '</button>').join('');
+      }
 
       const S = {token: '', role: '', name: '', data: null, extra: null, sec: [], period: nowPeriod(), page: 'overview'};
       let toastTimer;
@@ -980,7 +997,7 @@
       }
       /* ระบบแจ้งเบิก: เปิด/ปิดจากเซิร์ฟเวอร์ (ADVANCE_ENABLED ใน code.gs) — ปิดเฉพาะเมื่อเซิร์ฟเวอร์ตอบ false (เซิร์ฟเวอร์ตรวจซ้ำตอนส่งคำขออยู่แล้ว) */
       const advOn = () => !(S.extra && S.extra.advance === false);
-      function updateSoon() { const b = document.querySelector('.bn[data-page="request"]'); if (b) b.classList.toggle('soon', !advOn()); }
+      function updateSoon() { renderSubnav(S.page); }
       function showDev() {
         return modal({kind: 'tool', title: 'ระบบอยู่ระหว่างพัฒนา', html: '<p class="center">ระบบแจ้งเบิกเงินล่วงหน้าอยู่ระหว่างการพัฒนา<br>ขออภัยในความไม่สะดวก</p>', actions: [{label: 'รับทราบ', value: true, primary: true}]});
       }
@@ -1069,7 +1086,7 @@
       }
       function showSkeleton() {
         S.page = 'overview';
-        document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.page === 'overview'));
+        markNav('overview'); renderSubnav('overview');
         document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-overview'));
         $('monthPick').hidden = true;
         $('tpAvatar').textContent = ''; $('sbName').textContent = ''; $('sbSite').textContent = '';
@@ -1176,7 +1193,7 @@
       function go(page) {
         if (page === 'request' && !advOn()) { closePops(); showDev(); return; }
         S.page = page; closePops();
-        document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
+        markNav(page); renderSubnav(page);
         document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-' + page));
         $('monthPick').hidden = MONTH_PAGES.indexOf(page) < 0;
         render();
@@ -1186,7 +1203,8 @@
         if (page === 'docs') loadDocs();
         if (page === 'devices') loadDevices();
       }
-      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => { if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); }));
+      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+      $('subnav').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (!b) return; if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); });
 
       function render() {
         if (!S.data) return;
