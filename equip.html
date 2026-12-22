@@ -153,6 +153,16 @@ main{max-width:600px;margin:0 auto;padding:16px 14px calc(104px + var(--safe-b))
 .toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 92px);z-index:300;visibility:hidden;max-width:88vw;padding:12px 18px;border-radius:14px;background:var(--navy);color:#fff;font-size:14px;opacity:0;box-shadow:0 12px 30px rgba(15,23,42,.25);transform:translate(-50%,10px);transition:.25s}
 .toast.show{visibility:visible;opacity:1;transform:translate(-50%,0)}
 .toast.err{background:var(--red)}
+/* แอนิเมชันตอนส่งคำขอ */
+.busy{position:fixed;inset:0;z-index:250;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.6)}
+.busy-card{width:100%;max-width:300px;padding:28px 20px;border-radius:22px;background:#fff;text-align:center}
+.busy-card b{display:block;margin-top:14px;font-size:17px}
+.busy-card small{color:var(--muted);font-size:13px}
+.spin{width:64px;height:64px;margin:0 auto;border:6px solid var(--green-soft);border-top-color:var(--green);border-radius:50%;animation:spin .8s linear infinite}
+.busy.done .spin{display:grid;place-items:center;border:0;background:var(--green);color:#fff;font-size:34px;animation:pop .35s ease}
+.busy.done .spin::after{content:"✓"}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
 </style>
 </head>
 <body>
@@ -201,6 +211,7 @@ main{max-width:600px;margin:0 auto;padding:16px 14px calc(104px + var(--safe-b))
 
 <div class="login-wrap" id="gate" hidden></div>
 <div class="modal" id="modal" hidden><div class="modal-card"><h3 id="mT"></h3><div class="modal-body" id="mB"></div><div class="modal-actions" id="mA"></div></div></div>
+<div class="busy" id="busy" role="status" hidden><div class="busy-card"><div class="spin"></div><b id="busyT"></b><small id="busyS"></small></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -229,6 +240,10 @@ function ask(title, html, ok, danger) {
     const done = v => { $('modal').hidden = true; res(v); };
     $('mNo').onclick = () => done(false); $('mYes').onclick = () => done(true);
   });
+}
+function busy(title, sub, done) {
+  $('busy').hidden = !title; $('busy').classList.toggle('done', !!done);
+  $('busyT').textContent = title || ''; $('busyS').textContent = sub || '';
 }
 
 /* token ของพนักงานที่ล็อกอินไว้ในพอร์ทัล (โดเมนเดียวกัน) */
@@ -299,7 +314,7 @@ function renderCart() {
   if (!L.length) openSheet(false);
 }
 function renderPay() {
-  const hints = {transfer: DATA.transferInfo, payroll: 'หักจากเงินเดือนตามงวดที่ผู้ดูแลระบบกำหนดเมื่ออนุมัติ'};
+  const hints = {transfer: DATA.transferInfo, payroll: 'บันทึกยอดไว้ก่อน ยังไม่หักทันที บริษัทจะหักจากเงินเดือนภายหลัง'};
   $('pay').innerHTML = Object.keys(DATA.pay).map(k => '<label class="' + (PAY === k ? 'on' : '') + '"><input type="radio" name="pay" value="' + k + '"' + (PAY === k ? ' checked' : '') + '><span><b>' + esc(DATA.pay[k]) + '</b><small>' + esc(hints[k] || '') + '</small></span></label>').join('');
 }
 function openSheet(v) { $('mask').classList.toggle('show', v); $('sheet').classList.toggle('show', v); document.body.style.overflow = v ? 'hidden' : ''; }
@@ -362,10 +377,12 @@ $('go').onclick = async () => {
   if (!L.length || !PAY) return;
   if (!(await ask('ยืนยันการเบิก', L.length + ' รายการ รวม <b>' + baht(total) + '</b><br>ชำระโดย: ' + esc(DATA.pay[PAY]), 'ยืนยัน'))) return;
   $('go').disabled = true;
+  busy('กำลังบันทึกคำขอ…', 'กรุณารอสักครู่ อย่าปิดหน้านี้');
   try {
     const r = await api('submitEquipOrder', TOKEN, L.map(l => ({id: l.x.id, qty: l.q})), PAY, CODE);
-    CART = {}; renderGrid(); renderCart(); openSheet(false); toast('ส่งคำขอเรียบร้อย เลขที่ ' + r.id); showTab('hist');
-  } catch (er) { toast(er.message, 1); renderCart(); }
+    CART = {}; renderGrid(); renderCart(); openSheet(false); showTab('hist');
+    busy('ส่งคำขอเรียบร้อย', 'เลขที่ ' + r.id, true); setTimeout(() => busy(), 1600);
+  } catch (er) { busy(); toast(er.message, 1); renderCart(); }
 };
 /* อัปเดตสเตทเองขณะเปิดดูประวัติ */
 const refreshHist = () => { if (TOKEN && !document.hidden && !$('hist').hidden && $('modal').hidden) loadHist(true); };
