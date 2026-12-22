@@ -64,16 +64,16 @@
       /* ---------- login ---------- */
       .login-wrap { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--navy); overflow-y: auto; }
       .login-card { width: 100%; max-width: 400px; padding: 28px 22px; border-radius: 22px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
-      .login-brand { display: grid; width: 96px; height: 72px; place-items: center; margin-bottom: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-      .login-brand img { max-width: 100%; max-height: 100%; }
+      .login-brand { overflow: hidden; display: grid; width: 96px; height: 72px; place-items: center; margin-bottom: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+      .login-brand img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
       .login-card h1 { font-size: 24px; margin-bottom: 6px; }
       .login-card p.hint { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.7; }
 
       /* ---------- โครงหน้า ---------- */
       .topbar { position: sticky; top: var(--ann-h, 0px); z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + var(--safe-t)) 14px 10px; background: rgba(255,255,255,.95); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }
       .tb-left { display: flex; min-width: 0; align-items: center; gap: 10px; }
-      .brand-mark { display: grid; width: 50px; height: 38px; flex: none; place-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
-      .brand-mark img { max-width: 100%; max-height: 100%; }
+      .brand-mark { overflow: hidden; display: grid; width: 50px; height: 38px; flex: none; place-items: center; padding: 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+      .brand-mark img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
       .tb-title { overflow: hidden; margin: 0; font-size: 17px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
       .tb-sub { margin: 0; color: var(--muted); font-size: 11px; }
       .tb-right { display: flex; align-items: center; gap: 4px; }
@@ -547,7 +547,14 @@
       .choose-tx small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
       .choose .chev { flex: none; }
       .link-btn { display: block; width: 100%; margin-top: 14px; padding: 6px; border: 0; background: transparent; color: var(--muted); font-size: 13px; text-align: center; }
+      /* เปลี่ยนหน้าไป/กลับ equip.html แบบต่อเนื่อง (เบราว์เซอร์ที่ไม่รองรับจะเปลี่ยนหน้าตามปกติ) */
+      @view-transition { navigation: auto; }
+      .topbar { view-transition-name: topbar; }
+      .bnav { view-transition-name: bnav; }
+      .nt-ic.t-equip { background: #fff0e9; color: #d8673e; }
+      @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
     </style>
+    <link rel="prefetch" href="equip.html" />
   </head>
   <body>
     <div id="annBar" role="status"><svg class="icon" viewBox="0 0 24 24"><use href="#i-tool"></use></svg><span>ระบบกำลังอยู่ระหว่างการพัฒนา</span><button type="button" id="annClose" aria-label="ปิดประกาศ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
@@ -999,7 +1006,8 @@
       const advOn = () => !(S.extra && S.extra.advance === false);
       function updateSoon() { renderSubnav(S.page); }
       function showDev() {
-        return modal({kind: 'tool', title: 'ระบบอยู่ระหว่างพัฒนา', html: '<p class="center">ระบบแจ้งเบิกเงินล่วงหน้าอยู่ระหว่างการพัฒนา<br>ขออภัยในความไม่สะดวก</p>', actions: [{label: 'รับทราบ', value: true, primary: true}]});
+        return modal({kind: 'tool', title: 'ระบบอยู่ระหว่างพัฒนา', html: '<p class="center">ระบบแจ้งเบิกเงินล่วงหน้าอยู่ระหว่างการพัฒนา<br>ขออภัยในความไม่สะดวก</p>', actions: EQUIP_VISIBLE ? [{label: 'ปิด', value: false}, {label: 'ไปเบิกอุปกรณ์', value: true, primary: true}] : [{label: 'รับทราบ', value: false, primary: true}]})
+          .then((v) => { if (v) location.href = 'equip.html'; });
       }
 
       /* ---------- เลือกประเภทบัญชี: ยังไม่เลือก = แสดงการ์ดเลือก · เลือก "บัญชีส่วนตัว" แล้ว (จำไว้ในแท็บนี้) = ฟอร์มล็อกอินเดิม · "บัญชีหน่วยงาน" = ลิงก์ไป dept.html ---------- */
@@ -1026,7 +1034,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
-        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -1096,9 +1104,20 @@
         skeletonHome();
       }
       /* โหลดข้อมูลหน้าแรกทั้งหมดในครั้งเดียว (myBootstrap) · ถ้า backend ยังไม่ได้ Deploy เวอร์ชันที่มี myBootstrap → ยิง 3 ครั้งพร้อมกันแทน (ยังเร็วกว่าเดิมที่ยิงต่อกัน) */
+      /* เก็บข้อมูลหน้าแรกไว้ในแท็บนี้ (sessionStorage) เพื่อกลับจาก equip.html ได้ทันที · ล้างเมื่อออกจากระบบ */
+      function cacheBoot(t, b) { if (b && b.data) ssSet('csg_boot', JSON.stringify({t, b})); }
+      function readBoot(t) { try { const o = JSON.parse(ssGet('csg_boot') || 'null'); return o && o.t === t ? o.b : null; } catch (e) { return null; } }
+      async function refreshBoot() {
+        const t = S.token;
+        try {
+          const b = await loadBoot(); if (S.token !== t || !b.data) return;
+          S.data = b.data; S.extra = b.extra || null; S.work = b.work || [];
+          buildMonths(); refreshLineBtn(); updateSoon(); render();
+        } catch (e) { if (S.token) showToast(msg(e)); }
+      }
       async function loadBoot() {
         const t = S.token;
-        try { return await run('myBootstrap', t); }
+        try { const b = await run('myBootstrap', t); cacheBoot(t, b); return b; }
         catch (err) { if (!/unknown function|is not a function|is not defined/i.test(msg(err))) throw err; }
         if (!S.token) return {data: null, err: ''};
         const [d, x, w] = await Promise.allSettled([run('myData', t), run('myExtra', t), run('myWorkDays', t)]);
@@ -1120,7 +1139,16 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview'); loadBanners(boot);
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview'); openFromHash(); loadBanners(boot);
+      }
+
+      /* เปิดหน้าตาม #ชื่อหน้า ที่ส่งมาจาก equip.html */
+      function openFromHash() {
+        const h = location.hash.slice(1); if (!h) return;
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        if (h === 'notify') setTimeout(() => $('notificationButton').click(), 0);
+        else if (h === 'me') setTimeout(() => $('meButton').click(), 0);
+        else if (PAGE_TITLES[h]) go(h);
       }
 
       /* ---------- months ---------- */
@@ -1593,7 +1621,7 @@
 
       /* ---------- notification / account ---------- */
       /* ===== ระบบแจ้งเตือน: ดึงจากเซิร์ฟเวอร์ (myNotifications) · จำสถานะ "อ่านแล้ว" ไว้ในเครื่องแยกตามรหัสพนักงาน ===== */
-      const NT_ICON = {slip: 'wallet', announce: 'megaphone', holiday: 'calendar', advance: 'cash', security: 'lock'};
+      const NT_ICON = {equip: 'tool', slip: 'wallet', announce: 'megaphone', holiday: 'calendar', advance: 'cash', security: 'lock'};
       const seenKey = () => 'csg_seen_' + ((S.data && S.data.profile && S.data.profile.id) || 'x');
       let seenMem = null, notifyTimer = null, openUnread = {};   /* openUnread = รายการที่ยังไม่อ่านตอนเปิดกระดิ่ง (คงไฮไลต์ไว้จนกว่าจะปิด) */
       function getSeen() { if (seenMem) return seenMem; try { seenMem = JSON.parse(localStorage.getItem(seenKey()) || '{}') || {}; } catch (e) { seenMem = {}; } return seenMem; }
@@ -1610,6 +1638,7 @@
       function renderBadge() {
         const un = unreadCount(), dot = $('noticeDot'), wasHidden = dot.hidden;
         dot.hidden = !un; dot.textContent = un > 9 ? '9+' : un;
+        ssSet('csg_unread', String(un));
         $('notificationButton').classList.toggle('ring', !!un && wasHidden);
       }
       function markSeen() { const o = {}; (S.notifs || []).forEach((n) => (o[n.id] = 1)); putSeen(o); renderBadge(); }
@@ -1639,6 +1668,7 @@
         if (n.type === 'slip' && n.period) { S.period = n.period; $('monthSelect').value = n.period; go('payslip'); }
         else if (n.type === 'advance') go(n.status === 'อนุมัติ' ? 'advance' : 'request');
         else if (n.type === 'security') go('devices');
+        else if (n.type === 'equip') location.href = 'equip.html#hist';
       });
       $('notificationButton').addEventListener('click', (e) => {
         e.stopPropagation(); const o = $('notification').classList.contains('open'); closePops();
@@ -1785,6 +1815,8 @@
         $('loginWrap').hidden = true;
         S.token = o.t; S.role = o.r || ''; S.name = o.n || '';
         try {
+          const c = readBoot(o.t);
+          if (c) { await enter(c); refreshBoot(); return true; }
           showSkeleton();
           const b = await loadBoot();   /* เรียกเดียว ทั้งตรวจ token และได้ข้อมูลหน้าแรก (เดิมเรียก myData ซ้ำ 2 รอบ) */
           if (!S.token) return false;   /* token หมดอายุ: run() พาไปหน้าล็อกอินแล้ว */
