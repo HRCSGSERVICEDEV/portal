@@ -163,7 +163,12 @@ main{max-width:600px;margin:0 auto;padding:16px 14px calc(104px + var(--safe-b))
 .busy.done .spin::after{content:"✓"}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+/* QR พร้อมเพลย์ */
+#qrBox{max-height:92vh;overflow-y:auto;text-align:center}
+#qrImg{display:block;width:100%;max-width:260px;margin:10px auto}
+.qr-amt{margin:4px 0;font-size:28px;font-weight:700}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -211,6 +216,13 @@ main{max-width:600px;margin:0 auto;padding:16px 14px calc(104px + var(--safe-b))
 
 <div class="login-wrap" id="gate" hidden></div>
 <div class="modal" id="modal" hidden><div class="modal-card"><h3 id="mT"></h3><div class="modal-body" id="mB"></div><div class="modal-actions" id="mA"></div></div></div>
+<div class="modal" id="qrModal" hidden><div class="modal-card" id="qrBox">
+  <h3>ชำระผ่านพร้อมเพลย์</h3><div class="qr-amt" id="qrAmt"></div><div class="tb-sub" id="qrInfo"></div>
+  <img id="qrImg" alt="QR พร้อมเพลย์">
+  <p class="modal-body">สแกนด้วยแอปธนาคาร ตรวจชื่อผู้รับและยอดก่อนโอน แล้วเก็บสลิปไว้<br>ผู้ดูแลจะตรวจยอดก่อนอนุมัติ</p>
+  <a class="primary-btn" id="qrSave" style="text-decoration:none">บันทึกรูป QR</a>
+  <button class="btn" id="qrClose" style="margin-top:8px">ปิด</button>
+</div></div>
 <div class="busy" id="busy" role="status" hidden><div class="busy-card"><div class="spin"></div><b id="busyT"></b><small id="busyS"></small></div></div>
 <div class="toast" id="toast" role="status"></div>
 
@@ -244,6 +256,33 @@ function ask(title, html, ok, danger) {
 function busy(title, sub, done) {
   $('busy').hidden = !title; $('busy').classList.toggle('done', !!done);
   $('busyT').textContent = title || ''; $('busyS').textContent = sub || '';
+}
+
+/* ===== EMVCo PromptPay Payload ===== */
+const tlv = (id, v) => id + String(v.length).padStart(2, '0') + v;
+function crc16(s) {   // CRC-16/CCITT-FALSE
+  let c = 0xFFFF;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; }
+  return c.toString(16).toUpperCase().padStart(4, '0');
+}
+function promptPayPayload(id, amount) {
+  const d = String(id).replace(/\D/g, '');
+  const acc = d.length >= 15 ? tlv('03', d) : d.length >= 13 ? tlv('02', d) : tlv('01', ('0000000000000' + d.replace(/^0/, '66')).slice(-13));
+  const p = tlv('00', '01') + tlv('01', '12') + tlv('29', tlv('00', 'A000000677010111') + acc) + tlv('53', '764') + tlv('54', Number(amount).toFixed(2)) + tlv('58', 'TH') + '6304';
+  return p + crc16(p);
+}
+function showQr(oid, total) {
+  if (typeof qrcode !== 'function') return toast('โหลดตัวสร้าง QR ไม่สำเร็จ กรุณารีเฟรชหน้า', 1);
+  if (!DATA.promptPay || !(total > 0)) return toast('ยังไม่ได้ตั้งค่าพร้อมเพลย์', 1);
+  const q = qrcode(0, 'M'); q.addData(promptPayPayload(DATA.promptPay, total)); q.make();
+  const n = q.getModuleCount(), s = 10, m = 4, cv = document.createElement('canvas');
+  cv.width = cv.height = (n + m * 2) * s;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#000';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) g.fillRect((x + m) * s, (y + m) * s, s, s);
+  $('qrImg').src = $('qrSave').href = cv.toDataURL('image/png'); $('qrSave').download = 'promptpay-' + oid + '.png';
+  $('qrAmt').textContent = '฿' + Number(total).toLocaleString('th-TH', {minimumFractionDigits: 2});
+  $('qrInfo').textContent = 'คำขอ ' + oid + ' · พร้อมเพลย์ ' + DATA.promptPay;
+  $('qrModal').hidden = false;
 }
 
 /* token ของพนักงานที่ล็อกอินไว้ในพอร์ทัล (โดเมนเดียวกัน) */
@@ -336,7 +375,8 @@ async function loadHist(silent) {
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><b>รวม</b><b style="font-size:17px">' + baht(o.total) + '</b></div>' +
       '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
       (o.status === 'กำลังจัดส่งโดยสายตรวจ' ? '<button class="primary-btn" data-recv="' + esc(o.id) + '">ได้รับอุปกรณ์แล้ว</button>' : '') +
-      (o.status === 'รอดำเนินการ' ? '<button class="btn danger" data-cancel="' + esc(o.id) + '">ยกเลิกคำขอ</button>' : '') + '</article>').join('')
+      (o.status === 'รอดำเนินการ' && o.pay === 'transfer' ? '<button class="primary-btn" data-qr="' + esc(o.id) + '" data-total="' + o.total + '">แสดง QR ชำระเงิน</button>' : '') +
+      (o.status === 'รอดำเนินการ' ? '<button class="btn danger" data-cancel=""' + esc(o.id) + '">ยกเลิกคำขอ</button>' : '') + '</article>').join('')
       : '<div class="empty"><b>ยังไม่มีประวัติการเบิก</b><span>คำขอที่ส่งแล้วจะแสดงที่นี่</span></div>';
   } catch (e) { if (!silent) el.innerHTML = '<div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(e.message) + '</span></div>'; }
 }
@@ -354,6 +394,8 @@ document.addEventListener('click', async e => {
   const chip = t.closest('.chip'); if (chip) { CAT = chip.dataset.c; renderChips(); renderGrid(); return; }
   const a = t.closest('[data-a]'), row = t.closest('[data-id]');
   if (a && row) { const id = row.dataset.id, q = CART[id] || 0, k = a.dataset.a; setQty(id, k === 'add' ? 1 : k === 'inc' ? q + 1 : k === 'dec' ? q - 1 : 0); return; }
+  const qb = t.closest('[data-qr]');
+  if (qb) { showQr(qb.dataset.qr, Number(qb.dataset.total)); return; }
   const rv = t.closest('[data-recv]');
   if (rv) {
     if (!(await ask('ได้รับอุปกรณ์แล้ว', 'ยืนยันว่าได้รับอุปกรณ์ของคำขอ ' + esc(rv.dataset.recv) + ' ครบแล้ว?', 'ได้รับแล้ว'))) return;
@@ -381,13 +423,14 @@ $('go').onclick = async () => {
   try {
     const r = await api('submitEquipOrder', TOKEN, L.map(l => ({id: l.x.id, qty: l.q})), PAY, CODE);
     CART = {}; renderGrid(); renderCart(); openSheet(false); showTab('hist');
-    busy('ส่งคำขอเรียบร้อย', 'เลขที่ ' + r.id, true); setTimeout(() => busy(), 1600);
+    busy('ส่งคำขอเรียบร้อย', 'เลขที่ ' + r.id, true); const viaQr = PAY === 'transfer'; setTimeout(() => { busy(); if (viaQr) showQr(r.id, r.total); }, 1600);
   } catch (er) { busy(); toast(er.message, 1); renderCart(); }
 };
 /* อัปเดตสเตทเองขณะเปิดดูประวัติ */
 const refreshHist = () => { if (TOKEN && !document.hidden && !$('hist').hidden && $('modal').hidden) loadHist(true); };
 setInterval(refreshHist, 30000);
 document.addEventListener('visibilitychange', refreshHist);
+$('qrClose').onclick = () => { $('qrModal').hidden = true; };
 boot();
 </script>
 </body>
