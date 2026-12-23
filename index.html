@@ -553,7 +553,26 @@
       .bnav { view-transition-name: bnav; }
       .nt-ic.t-equip { background: #fff0e9; color: #d8673e; }
       @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
-    </style>
+    
+.ub{display:flex;width:100%;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid #e3e8ef;border-radius:16px;background:#fff;color:#17243a;font:inherit;text-align:left;cursor:pointer}
+.ub[hidden]{display:none}.ub.need{border-color:#ec784e;background:#fff6f2}
+.ub-ic{display:grid;flex:0 0 40px;height:40px;place-items:center;border-radius:12px;background:#e8f3ef;color:#2f806e}.ub-ic .icon{width:20px;height:20px}
+.ub-tx{display:block;flex:1;min-width:0}.ub-tx small{display:block;color:#718096;font-size:12px}.ub-tx b{display:block;overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.ub-act{color:#2f806e;font-size:13px;font-weight:700}
+.up-mask{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.5);animation:upF .2s}
+.up{display:flex;width:100%;max-width:520px;max-height:86vh;max-height:86dvh;flex-direction:column;gap:10px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:#fff;color:#17243a;animation:upU .26s ease-out}
+.up h2{margin:0;font-size:18px}.up p{margin:0;color:#718096;font-size:13px}
+.up input{width:100%;padding:12px 14px;border:1px solid #e3e8ef;border-radius:12px;font:inherit;font-size:16px}
+.up-list{flex:1;min-height:120px;overflow-y:auto;border:1px solid #e3e8ef;border-radius:12px}
+.up-list button{display:block;width:100%;padding:13px 14px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.up-list button.on{background:#ecfdf5;color:#047857;font-weight:700}
+.up-list p{padding:14px}
+.up-row{display:flex;gap:8px}.up-row button{flex:1;min-height:46px;border:0;border-radius:12px;background:#eef1f5;color:#17243a;font:inherit;font-weight:700;cursor:pointer}
+.up-row button.ok{background:#2f806e;color:#fff}.up-row button:disabled{opacity:.5}
+@keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}
+@media (min-width:700px){.up-mask{align-items:center}.up{border-radius:22px}}
+@media (prefers-reduced-motion:reduce){.up-mask,.up{animation:none}}
+</style>
     <link rel="prefetch" href="equip.html" />
   </head>
   <body>
@@ -659,6 +678,8 @@
         <h1 id="pageTitle">สวัสดี</h1>
         <p class="page-sub" id="pageSub"></p>
       </section>
+
+      <button type="button" class="ub" id="unitBar" hidden><span class="ub-ic"><svg class="icon"><use href="#i-building"></use></svg></span><span class="ub-tx"><small>หน่วยงานประจำ · ใช้นำส่งเงินเบิกและอุปกรณ์</small><b id="ubName"></b></span><span class="ub-act" id="ubAct"></span></button>
 
       <div class="subnav" id="subnav" hidden></div>
 
@@ -1034,7 +1055,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
-        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; S.units = null; closeUnitPicker(); paintUnit(false); ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -1220,7 +1241,7 @@
       function closePops() { openUnread = {}; $('notification').classList.remove('open'); $('mePop').classList.remove('open'); }
       function go(page) {
         if (page === 'request' && !advOn()) { closePops(); showDev(); return; }
-        S.page = page; closePops();
+        S.page = page; closePops(); closeUnitPicker();
         markNav(page); renderSubnav(page);
         document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-' + page));
         $('monthPick').hidden = MONTH_PAGES.indexOf(page) < 0;
@@ -1238,6 +1259,7 @@
         if (!S.data) return;
         const d = new Date(), first = (S.data.profile.name || '').split(' ')[0];
         $('todayText').textContent = 'วัน' + TH_D[d.getDay()] + 'ที่ ' + d.getDate() + ' ' + TH_M[d.getMonth()] + ' ' + (d.getFullYear() + 543);
+        syncUnit();
         $('pageTitle').textContent = S.page === 'overview' ? 'สวัสดี ' + first : PAGE_TITLES[S.page];
         $('tbTitle').textContent = PAGE_TITLES[S.page];
         $('pageSub').textContent = S.page === 'overview' ? 'ภาพรวมข้อมูลของคุณ ประจำ' + plabel(S.period) : '';
@@ -1509,43 +1531,64 @@
           row('สถานะ', esc(x.status)) + row('ผู้พิจารณา', esc(x.by)) + row('หมายเหตุ / เหตุผล', esc(x.note)) +
           (canCancel ? '<button class="btn danger" data-c="' + esc(x.id) + '">ยกเลิกคำขอนี้</button>' : '') + '</div></details>';
       }
-      /* หน่วยงาน: เข้าหน้าแจ้งเบิกครั้งแรกต้องเลือกก่อน (บังคับ) · เปลี่ยนภายหลังได้ */
-      function renderUnitPicker(r) {
-        const first = !r.site;
-        $('reqBox').innerHTML = '<article class="card panel"><h2>' + (first ? 'เลือกหน่วยงานของคุณ' : 'เปลี่ยนหน่วยงาน') + '</h2><p class="panel-sub">' + (first ? 'ต้องเลือกหน่วยงานก่อนแจ้งเบิก · เลือกครั้งเดียว เปลี่ยนภายหลังได้' : 'หน่วยงานปัจจุบัน: ' + esc(r.site)) + '</p>' +
-          (r.units.length ? '<label class="field" style="margin-top:14px"><span>ค้นหาหน่วยงาน</span><input id="unitQ" autocomplete="off" placeholder="พิมพ์ชื่อหน่วยงาน" /></label>' +
-            '<div id="unitList" role="listbox" style="max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:12px"></div>' +
-            '<button type="button" class="primary-btn" id="unitOk">ยืนยันหน่วยงาน</button>'
-            : '<div class="notice">ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อแอดมิน</div>') +
-          (first ? '' : '<button type="button" class="btn" id="unitCancel" style="margin-top:8px">ยกเลิก</button>') + '</article>';
-        if (!first) $('unitCancel').addEventListener('click', () => renderRequest(r));
-        if (!r.units.length) return;
-        let pick = '';
-        const draw = () => {
-          const q = $('unitQ').value.trim().toLowerCase(), l = r.units.filter((u) => u.toLowerCase().indexOf(q) >= 0);
-          $('unitList').innerHTML = l.length ? l.map((u) => '<button type="button" role="option" aria-selected="' + (u === pick) + '" data-u="' + esc(u) + '" style="display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f1f5f9;padding:13px 14px;font:inherit;cursor:pointer;background:' + (u === pick ? '#ecfdf5;font-weight:600;color:#047857' : '#fff') + '">' + (u === pick ? '✓ ' : '') + esc(u) + '</button>').join('')
-            : '<p class="pending" style="padding:14px;margin:0">ไม่พบหน่วยงานที่ค้นหา</p>';
-        };
-        $('unitQ').addEventListener('input', draw); draw();
-        $('unitList').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-u]'); if (!b) return;
-          pick = b.dataset.u; const top = $('unitList').scrollTop; draw(); $('unitList').scrollTop = top;
-        });
-        $('unitOk').addEventListener('click', async () => {
-          if (!pick) return showToast('กรุณาแตะเลือกหน่วยงานก่อน');
-          const done = busy($('unitOk'), 'กำลังบันทึก...');
-          try {
-            const res = await run('setMySite', S.token, pick);
-            if (S.data) { S.data.profile.site = res.site; $('sbSite').textContent = [S.data.profile.id, res.site].filter(Boolean).join(' · '); }
-            showToast('บันทึกหน่วยงานแล้ว'); await loadRequest();
-          } catch (err) { showToast(msg(err)); done(); }
-        });
+
+/* ===== หน่วยงานประจำ (ใช้ร่วมกันทั้งแจ้งเบิกเงินและเบิกอุปกรณ์) ===== */
+function paintUnit(show, site) {
+  const b = document.getElementById('unitBar'); b.hidden = !show; if (!show) return;
+  b.classList.toggle('need', !site);
+  document.getElementById('ubName').textContent = site || 'ยังไม่ได้เลือกหน่วยงาน';
+  document.getElementById('ubAct').textContent = site ? 'เปลี่ยน' : 'เลือก';
+}
+function closeUnitPicker() { const m = document.getElementById('upMask'); if (m) m.remove(); }
+function unitPicker(units, current, save) {
+  closeUnitPicker();
+  const m = document.createElement('div'); m.className = 'up-mask'; m.id = 'upMask';
+  m.innerHTML = '<div class="up" role="dialog" aria-modal="true" aria-label="เลือกหน่วยงานประจำ"><h2>เลือกหน่วยงานประจำ</h2><p>เจ้าหน้าที่จะนำส่งที่หน่วยงานนี้ · เปลี่ยนภายหลังได้</p>' +
+    (units.length ? '<input type="search" autocomplete="off" placeholder="พิมพ์ค้นหาชื่อหน่วยงาน" aria-label="ค้นหาหน่วยงาน"><div class="up-list" role="listbox"></div>' : '<p>ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อแอดมิน</p>') +
+    '<p class="up-err" role="alert"></p><div class="up-row"><button type="button" class="no">ยกเลิก</button>' + (units.length ? '<button type="button" class="ok" disabled>บันทึก</button>' : '') + '</div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m || e.target.closest('.no')) m.remove(); });
+  if (!units.length) return;
+  const q = m.querySelector('input'), list = m.querySelector('.up-list'), ok = m.querySelector('.ok');
+  let pick = units.indexOf(current) >= 0 ? current : '';
+  const draw = () => {
+    const k = q.value.trim().toLowerCase(), l = units.filter((u) => u.toLowerCase().indexOf(k) >= 0);
+    list.textContent = '';
+    l.forEach((u) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', u === pick); b.className = u === pick ? 'on' : ''; b.textContent = (u === pick ? '✓ ' : '') + u; b.onclick = () => { pick = u; const top = list.scrollTop; draw(); list.scrollTop = top; ok.disabled = pick === current; }; list.appendChild(b); });
+    if (!l.length) list.innerHTML = '<p>ไม่พบหน่วยงานที่ค้นหา</p>';
+  };
+  q.addEventListener('input', draw); draw();
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = 'กำลังบันทึก...';
+    try { await save(pick); m.remove(); }
+    catch (e) { m.querySelector('.up-err').textContent = (e && e.message) || String(e); ok.disabled = false; ok.textContent = 'บันทึก'; }
+  };
+}
+      const unitShown = (page) => { const g = groupOf(page); return g === 'claim' || g === 'me'; };
+      function syncUnit() {
+        const site = (S.data && S.data.profile.site) || '';
+        paintUnit(!!S.data && unitShown(S.page), site);
+        if (S.data) $('sbSite').textContent = [S.data.profile.id, site || S.data.profile.position].filter(Boolean).join(' · ');
       }
+      $('unitBar').addEventListener('click', async () => {
+        const tk = S.token, b = $('unitBar'); if (b.disabled) return;
+        b.disabled = true; $('ubAct').textContent = 'กำลังโหลด...';
+        try {
+          if (!S.units) S.units = (await run('myAdvances', tk)).units || [];
+          if (S.token !== tk || !unitShown(S.page)) return;
+          unitPicker(S.units, S.data.profile.site || '', async (pick) => {
+            const res = await run('setMySite', tk, pick); if (S.token !== tk) return;
+            S.data.profile.site = res.site; ssDel('csg_boot'); ssDel('eq_data'); syncUnit();
+            showToast('บันทึกหน่วยงานแล้ว'); if (S.page === 'request') loadRequest();
+          });
+        } catch (e) { showToast(msg(e)); }
+        finally { b.disabled = false; if (S.data) syncUnit(); }
+      });
       function renderRequest(r) {
-        if (r.needSite) return renderUnitPicker(r);
+        S.units = r.units; if (S.data) { S.data.profile.site = r.site || ''; syncUnit(); }
         const i = r.info, rd = i.round;
         let h = '<article class="card panel"><h2>แจ้งเบิกเงินล่วงหน้า</h2>' +
-          '<div class="rows"><div class="row"><span>หน่วยงาน</span><span>' + esc(r.site) + '</span></div></div><button type="button" class="btn" id="unitChange">เปลี่ยนหน่วยงาน</button>';
+          (r.needSite ? '<div class="notice">กรุณาเลือกหน่วยงานประจำที่แถบด้านบนก่อนแจ้งเบิก</div>' : '');
         /* การ์ดรอบเบิก: ลำดับ เปิดรับ → ปิดรับ → จ่ายเงิน พร้อมนับวันถอยหลัง */
         const dd = (d) => Math.round((new Date(d + 'T00:00:00') - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
         const rel = (d) => { const n = dd(d); return n < 0 ? 'ผ่านแล้ว' : n === 0 ? 'วันนี้' : 'อีก ' + n + ' วัน'; };
@@ -1573,7 +1616,6 @@
           (r.list.length ? '<div class="list">' + r.list.map(rqItem).join('') + '</div>'
           : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อแจ้งเบิก รายการจะแสดงที่นี่</span></div>') + '</article>';
         $('reqBox').innerHTML = h;
-        $('unitChange').addEventListener('click', () => renderUnitPicker(r));
         $('rpOpen').addEventListener('click', openRoundPlan);
         const f = $('reqForm');
         if (f) f.addEventListener('submit', async (e) => {

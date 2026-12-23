@@ -215,13 +215,32 @@ body.has-cart main{padding-bottom:calc(196px + var(--safe-b))}
 .sk{display:block;border-radius:10px;background:linear-gradient(90deg,#e6ebf1 30%,#f3f6f9 50%,#e6ebf1 70%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
 .fly{position:fixed;z-index:120;width:16px;height:16px;border-radius:50%;background:var(--orange);pointer-events:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}@view-transition{navigation:none}}
+
+.ub{display:flex;width:100%;align-items:center;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid #e3e8ef;border-radius:16px;background:#fff;color:#17243a;font:inherit;text-align:left;cursor:pointer}
+.ub[hidden]{display:none}.ub.need{border-color:#ec784e;background:#fff6f2}
+.ub-ic{display:grid;flex:0 0 40px;height:40px;place-items:center;border-radius:12px;background:#e8f3ef;color:#2f806e}.ub-ic .icon{width:20px;height:20px}
+.ub-tx{display:block;flex:1;min-width:0}.ub-tx small{display:block;color:#718096;font-size:12px}.ub-tx b{display:block;overflow:hidden;font-size:15px;text-overflow:ellipsis;white-space:nowrap}
+.ub-act{color:#2f806e;font-size:13px;font-weight:700}
+.up-mask{position:fixed;inset:0;z-index:120;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.5);animation:upF .2s}
+.up{display:flex;width:100%;max-width:520px;max-height:86vh;max-height:86dvh;flex-direction:column;gap:10px;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;background:#fff;color:#17243a;animation:upU .26s ease-out}
+.up h2{margin:0;font-size:18px}.up p{margin:0;color:#718096;font-size:13px}
+.up input{width:100%;padding:12px 14px;border:1px solid #e3e8ef;border-radius:12px;font:inherit;font-size:16px}
+.up-list{flex:1;min-height:120px;overflow-y:auto;border:1px solid #e3e8ef;border-radius:12px}
+.up-list button{display:block;width:100%;padding:13px 14px;border:0;border-bottom:1px solid #f1f5f9;background:#fff;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.up-list button.on{background:#ecfdf5;color:#047857;font-weight:700}
+.up-list p{padding:14px}
+.up-row{display:flex;gap:8px}.up-row button{flex:1;min-height:46px;border:0;border-radius:12px;background:#eef1f5;color:#17243a;font:inherit;font-weight:700;cursor:pointer}
+.up-row button.ok{background:#2f806e;color:#fff}.up-row button:disabled{opacity:.5}
+@keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}
+@media (min-width:700px){.up-mask{align-items:center}.up{border-radius:22px}}
+@media (prefers-reduced-motion:reduce){.up-mask,.up{animation:none}}
 </style>
 <link rel="prefetch" href="./">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 7h3M8 11h3M8 15h3" /></symbol><symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6" /><circle cx="9.5" cy="20" r="1.3" /><circle cx="17" cy="20" r="1.3" /></symbol>
   <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></symbol>
@@ -246,6 +265,7 @@ body.has-cart main{padding-bottom:calc(196px + var(--safe-b))}
 
 <main id="app" hidden>
   <div class="page-head"><p class="date">เครื่องแบบและอุปกรณ์</p><h1>เบิกอุปกรณ์</h1><p class="page-sub">เลือกรายการใส่ตะกร้า แล้วเลือกวิธีชำระเงิน</p></div>
+  <button type="button" class="ub" id="unitBar" hidden><span class="ub-ic"><svg class="icon"><use href="#i-building"></use></svg></span><span class="ub-tx"><small>หน่วยงานประจำ · ใช้นำส่งเงินเบิกและอุปกรณ์</small><b id="ubName"></b></span><span class="ub-act" id="ubAct"></span></button>
   <nav class="subnav"><a data-go="request" href="#">แจ้งเบิกเงิน</a><a class="on" href="equip.html" aria-current="page">เบิกอุปกรณ์</a></nav>
   <div class="seg"><button class="on" data-t="shop">เลือกอุปกรณ์</button><button data-t="hist">ประวัติการเบิก</button></div>
   <section id="shop">
@@ -428,8 +448,50 @@ function start() {
   if (CAT !== 'ทั้งหมด' && !DATA.items.some(x => x.category === CAT)) CAT = 'ทั้งหมด';
   try { const o = JSON.parse(ssGet('eq_cart') || 'null'); if (o && o.t === TOKEN) CART = o.c || {}; } catch (x) {}
   Object.keys(CART).forEach(id => { if (!DATA.items.some(i => i.id === id)) delete CART[id]; });
-  renderPay(); renderChips(); renderGrid(true); renderCart();
+  syncUnit(); renderPay(); renderChips(); renderGrid(true); renderCart();
 }
+/* ===== หน่วยงานประจำ (ใช้ร่วมกันทั้งแจ้งเบิกเงินและเบิกอุปกรณ์) ===== */
+function paintUnit(show, site) {
+  const b = document.getElementById('unitBar'); b.hidden = !show; if (!show) return;
+  b.classList.toggle('need', !site);
+  document.getElementById('ubName').textContent = site || 'ยังไม่ได้เลือกหน่วยงาน';
+  document.getElementById('ubAct').textContent = site ? 'เปลี่ยน' : 'เลือก';
+}
+function closeUnitPicker() { const m = document.getElementById('upMask'); if (m) m.remove(); }
+function unitPicker(units, current, save) {
+  closeUnitPicker();
+  const m = document.createElement('div'); m.className = 'up-mask'; m.id = 'upMask';
+  m.innerHTML = '<div class="up" role="dialog" aria-modal="true" aria-label="เลือกหน่วยงานประจำ"><h2>เลือกหน่วยงานประจำ</h2><p>เจ้าหน้าที่จะนำส่งที่หน่วยงานนี้ · เปลี่ยนภายหลังได้</p>' +
+    (units.length ? '<input type="search" autocomplete="off" placeholder="พิมพ์ค้นหาชื่อหน่วยงาน" aria-label="ค้นหาหน่วยงาน"><div class="up-list" role="listbox"></div>' : '<p>ยังไม่มีรายชื่อหน่วยงานในระบบ กรุณาติดต่อแอดมิน</p>') +
+    '<p class="up-err" role="alert"></p><div class="up-row"><button type="button" class="no">ยกเลิก</button>' + (units.length ? '<button type="button" class="ok" disabled>บันทึก</button>' : '') + '</div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click', (e) => { e.stopPropagation(); if (e.target === m || e.target.closest('.no')) m.remove(); });
+  if (!units.length) return;
+  const q = m.querySelector('input'), list = m.querySelector('.up-list'), ok = m.querySelector('.ok');
+  let pick = units.indexOf(current) >= 0 ? current : '';
+  const draw = () => {
+    const k = q.value.trim().toLowerCase(), l = units.filter((u) => u.toLowerCase().indexOf(k) >= 0);
+    list.textContent = '';
+    l.forEach((u) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', u === pick); b.className = u === pick ? 'on' : ''; b.textContent = (u === pick ? '✓ ' : '') + u; b.onclick = () => { pick = u; const top = list.scrollTop; draw(); list.scrollTop = top; ok.disabled = pick === current; }; list.appendChild(b); });
+    if (!l.length) list.innerHTML = '<p>ไม่พบหน่วยงานที่ค้นหา</p>';
+  };
+  q.addEventListener('input', draw); draw();
+  ok.onclick = async () => {
+    ok.disabled = true; ok.textContent = 'กำลังบันทึก...';
+    try { await save(pick); m.remove(); }
+    catch (e) { m.querySelector('.up-err').textContent = (e && e.message) || String(e); ok.disabled = false; ok.textContent = 'บันทึก'; }
+  };
+}
+function syncUnit() { paintUnit(!!(DATA && DATA.units), DATA && DATA.site); }
+function pickUnit() {
+  unitPicker(DATA.units, DATA.site || '', async (pick) => {
+    const res = await api('setMySite', TOKEN, pick);
+    DATA.site = res.site; ssSet('eq_data', JSON.stringify({t: TOKEN, d: DATA}));
+    try { sessionStorage.removeItem('csg_boot'); } catch (x) {}
+    syncUnit(); toast('บันทึกหน่วยงานแล้ว');
+  });
+}
+$('unitBar').onclick = pickUnit;
 async function boot() {
   $('back').href = PORTAL_URL + '#overview'; chrome();
   if (/PASTE_/.test(API_URL)) return gate('<h1>ยังไม่ได้ตั้งค่า</h1><p class="hint">กรุณาใส่ URL ของเว็บแอป (ค่า API_URL) ในไฟล์ equip.html</p>');
@@ -537,7 +599,7 @@ async function loadHist(silent) {
     el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' + flowHtml(o.status) +
       o.items.map(i => '<div class="row"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + baht(i.price * i.qty) + '</b></div>').join('') +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><b>รวม</b><b style="font-size:17px">' + baht(o.total) + '</b></div>' +
-      '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
+      '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + (o.site ? '<br>จัดส่งที่ ' + esc(o.site) : '') + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
       (o.status === 'กำลังจัดส่งโดยสายตรวจ' ? '<button class="primary-btn" data-recv="' + esc(o.id) + '">ได้รับอุปกรณ์แล้ว</button>' : '') +
       (o.status === 'รอดำเนินการ' && o.pay === 'transfer' && !o.paidAt ? '<button class="btn" data-qr="' + esc(o.id) + '" data-total="' + o.total + '">แสดง QR ชำระเงิน</button><button class="primary-btn" data-paid="' + esc(o.id) + '">โอนแล้ว</button>' : '') +
       (o.paidAt ? '<div class="m">✓ แจ้งโอนแล้ว ' + esc(dt(o.paidAt)) + (o.hasSlip ? ' · แนบสลิปแล้ว' : ' · ยังไม่แนบสลิป') + '</div>' : '') +
@@ -591,7 +653,8 @@ $('clr').onclick = async () => { if (Object.keys(CART).length && await ask('ล�
 $('go').onclick = async () => {
   const L = cartLines(), total = L.reduce((a, l) => a + l.x.price * l.q, 0);
   if (!L.length || !PAY) return;
-  if (!(await ask('ยืนยันการเบิก', L.length + ' รายการ รวม <b>' + baht(total) + '</b><br>ชำระโดย: ' + esc(DATA.pay[PAY]), 'ยืนยัน'))) return;
+  if (DATA.units && !DATA.site) { openSheet(false); toast('กรุณาเลือกหน่วยงานประจำก่อนส่งคำขอ', 1); return pickUnit(); }
+  if (!(await ask('ยืนยันการเบิก', L.length + ' รายการ รวม <b>' + baht(total) + '</b><br>ชำระโดย: ' + esc(DATA.pay[PAY]) + (DATA.site ? '<br>จัดส่งที่: <b>' + esc(DATA.site) + '</b>' : ''), 'ยืนยัน'))) return;
   $('go').disabled = true;
   busy('กำลังบันทึกคำขอ…', 'กรุณารอสักครู่ อย่าปิดหน้านี้');
   try {
