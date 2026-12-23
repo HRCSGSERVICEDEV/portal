@@ -582,6 +582,8 @@
 .news p{margin:0;padding:0 16px 16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 .news-img{padding:0 16px 16px;color:#64748b;font-size:13px}
 .news-img img{display:block;width:100%;height:auto;border-radius:12px}
+.bn.has-new{position:relative}
+.bn.has-new::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#dc2626}
 .news-msg{padding:32px 16px;text-align:center;color:#64748b}
 </style>
     <link rel="prefetch" href="equip.html" />
@@ -1174,7 +1176,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); go('overview'); openFromHash(); loadBanners(boot);
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); checkNews(); go('overview'); openFromHash(); loadBanners(boot);
       }
 
       /* เปิดหน้าตาม #ชื่อหน้า ที่ส่งมาจาก equip.html */
@@ -1282,6 +1284,7 @@
         if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
         try {
           const list = await run('myNews', S.token);
+          markNewsSeen(list);
           setTimeout(() => box.querySelectorAll('details[open]').forEach(newsImage), 0);
           box.innerHTML = list.length ? list.map((n) => '<details class="news" data-id="' + esc(n.id) + '"' + (open.has(n.id) ? ' open' : '') + '><summary><span>' + (n.pinned ? '<b class="pin">ปักหมุด</b> ' : '') + esc(n.title) +
             '<small>' + Number(n.date.slice(8)) + ' ' + TH_S[n.date.slice(5, 7) - 1] + ' ' + (Number(n.date.slice(0, 4)) + 543) + '</small></span></summary><p>' + esc(n.body || (n.hasImage ? '' : 'ไม่มีรายละเอียดเพิ่มเติม')) + '</p>' + (n.hasImage ? '<div class="news-img">กำลังโหลดรูป…</div>' : '') + '</details>').join('') : '<p class="news-msg">ยังไม่มีประกาศ</p>';
@@ -1738,6 +1741,29 @@ function unitPicker(units, current, save) {
       /* แจ้งเตือนความปลอดภัย (อุปกรณ์ใหม่) มาจาก myDevices — รวมเข้ากับรายการกระดิ่ง ไม่ดึงซ้ำทุกรอบโพลล์ */
       const withSec = (l) => { const ids = {}; (l || []).forEach((n) => (ids[n.id] = 1)); return (S.sec || []).filter((n) => !ids[n.id]).concat(l || []); };
       function loadSec() { run('myDevices', S.token).then((r) => { S.sec = (r && r.alerts) || []; if (S.token) { S.notifs = withSec(S.notifs); renderNotify(); } }).catch(() => {}); }
+      /* จุดแดงแท็บประกาศ: มีประกาศที่ยังไม่เคยเปิดแท็บดู (จำแยกตามผู้ใช้ในเครื่องนี้) */
+      const newsKey = () => 'csg_news_seen_' + ((S.data && S.data.profile && S.data.profile.id) || 'x');
+      let newsSeen = {};
+      function newsDot(on) {
+        document.querySelector('.bn[data-page="news"]').classList.toggle('has-new', on);
+        try { localStorage.setItem('csg_news_dot', on ? '1' : ''); } catch (e) {}
+      }
+      function markNewsSeen(list) {
+        const k = newsKey(); newsSeen[k] = list.map((n) => n.id);
+        try { localStorage.setItem(k, JSON.stringify(newsSeen[k])); } catch (e) {}
+        newsDot(false);
+      }
+      async function checkNews() {
+        if (!S.token) return;
+        if (S.page === 'news') return loadNews();
+        try {
+          const k = newsKey(), list = await runRaw('myNews', S.token);
+          let seen = newsSeen[k]; try { seen = seen || JSON.parse(localStorage.getItem(k)); } catch (e) {}
+          newsDot(list.some((n) => !(seen || []).includes(n.id)));
+        } catch (e) {}
+      }
+      setInterval(() => { if (!document.hidden) checkNews(); }, 300000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNews(); });
       function startNotifyPoll() { clearInterval(notifyTimer); notifyTimer = setInterval(() => { if (!document.hidden && S.token) loadNotify(); }, 60000); }
       document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token) loadNotify(); });
       $('notifyBody').addEventListener('click', (e) => {
