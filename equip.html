@@ -234,6 +234,10 @@ body.has-cart main{padding-bottom:calc(196px + var(--safe-b))}
 @keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}
 @media (min-width:700px){.up-mask{align-items:center}.up{border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.up-mask,.up{animation:none}}
+.pf{margin:0 0 6px;color:var(--muted);font-size:12px}
+.pc{margin-bottom:2px;color:var(--green);font-size:18px;font-weight:700}.pc small{font-size:12px;font-weight:600}
+.pf s,.row s,.ln s{color:var(--muted);font-weight:400}
+.save{margin:2px 0 8px;color:var(--green);font-size:13px;font-weight:600;text-align:right}.save:empty{display:none}
 </style>
 <link rel="prefetch" href="./">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -293,7 +297,7 @@ body.has-cart main{padding-bottom:calc(196px + var(--safe-b))}
     <div class="pay" id="pay"></div>
   </div>
   <div class="sh-foot">
-    <div class="tot"><span>รวมทั้งหมด</span><b id="tot">฿0</b></div>
+    <div class="tot"><span>รวมทั้งหมด</span><b id="tot">฿0</b></div><div class="save" id="save"></div>
     <button class="primary-btn" id="go" disabled>ยืนยันการเบิก</button>
     <button class="btn" id="clr" style="margin-top:8px">ล้างตะกร้า</button>
   </div>
@@ -532,7 +536,7 @@ function renderChips() {
 function cardHtml(x) {
   const q = CART[x.id] || 0, ph = '<svg class="icon"><use href="#i-tool"></use></svg>';
   const img = x.image ? '<img src="' + esc(x.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : ph;
-  return '<div class="item' + (q ? ' in' : '') + '" data-id="' + esc(x.id) + '"><div class="img">' + img + '</div><div class="ib"><div class="nm">' + esc(x.name) + '</div><div class="pr">' + baht(x.price) + '</div>' +
+  return '<div class="item' + (q ? ' in' : '') + '" data-id="' + esc(x.id) + '"><div class="img">' + img + '</div><div class="ib"><div class="nm">' + esc(x.name) + '</div>' + priceHtml(x) +
     (q ? stepHtml(q) : '<button class="add" data-a="add">เพิ่มลงตะกร้า</button>') + '</div></div>';
 }
 const stepHtml = q => '<div class="step"><button data-a="dec" aria-label="ลด">−</button><b>' + q + '</b><button data-a="inc" aria-label="เพิ่ม"' + (q >= DATA.maxQty ? ' disabled' : '') + '>+</button></div>';
@@ -566,12 +570,20 @@ function setQty(id, q) {
 }
 
 /* ===== ตะกร้า + วิธีชำระเงิน ===== */
+/* ราคาซื้อสด (พร้อมเพย์) ใช้เมื่อแอดมินตั้งไว้และต่ำกว่าราคาเต็ม */
+const cashOf = x => x.priceCash > 0 && x.priceCash < x.price ? x.priceCash : 0;
+const unitOf = x => (PAY === 'transfer' && cashOf(x)) || x.price;
+const priceHtml = x => cashOf(x)
+  ? '<div class="pc">' + baht(x.priceCash) + ' <small>ซื้อสด</small></div><div class="pf">ราคาเต็ม ' + baht(x.price) + ' · ลด ' + baht(x.price - x.priceCash) + '</div>'
+  : '<div class="pr">' + baht(x.price) + '</div>';
 function cartLines() { return Object.keys(CART).map(id => { const x = DATA.items.find(i => i.id === id); return x ? {x, q: CART[id]} : null; }).filter(Boolean); }
 function renderCart() {
-  const L = cartLines(), total = L.reduce((a, l) => a + l.x.price * l.q, 0), n = L.reduce((a, l) => a + l.q, 0);
+  const L = cartLines(), total = L.reduce((a, l) => a + unitOf(l.x) * l.q, 0), n = L.reduce((a, l) => a + l.q, 0);
+  const full = L.reduce((a, l) => a + l.x.price * l.q, 0), off = L.reduce((a, l) => a + (cashOf(l.x) ? (l.x.price - l.x.priceCash) * l.q : 0), 0);
+  $('save').innerHTML = !off ? '' : PAY === 'transfer' ? 'ราคาเต็ม <s>' + baht(full) + '</s> · ประหยัด ' + baht(off) : 'ซื้อสดผ่านพร้อมเพย์เหลือ ' + baht(full - off) + ' (ประหยัด ' + baht(off) + ')';
   $('cartbar').hidden = !n || !$('hist').hidden; document.body.classList.toggle('has-cart', !$('cartbar').hidden); $('cbn').textContent = 'ตะกร้า ' + n + ' ชิ้น'; $('cbt').textContent = baht(total);
-  $('lines').innerHTML = L.length ? L.map(l => '<div class="ln" data-id="' + esc(l.x.id) + '"><div class="t">' + esc(l.x.name) + '</div><div class="s">' + baht(l.x.price * l.q) + '</div>' +
-    '<div class="c"><div class="mini"><button data-a="dec">−</button><b>' + l.q + '</b><button data-a="inc">+</button></div><span>× ' + baht(l.x.price) + '</span><button class="del" data-a="del">ลบ</button></div></div>').join('') : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เลือกอุปกรณ์ที่ต้องการก่อน</span></div>';
+  $('lines').innerHTML = L.length ? L.map(l => '<div class="ln" data-id="' + esc(l.x.id) + '"><div class="t">' + esc(l.x.name) + '</div><div class="s">' + baht(unitOf(l.x) * l.q) + '</div>' +
+    '<div class="c"><div class="mini"><button data-a="dec">−</button><b>' + l.q + '</b><button data-a="inc">+</button></div><span>× ' + (unitOf(l.x) < l.x.price ? '<s>' + baht(l.x.price) + '</s> ' : '') + baht(unitOf(l.x)) + '</span><button class="del" data-a="del">ลบ</button></div></div>').join('') : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เลือกอุปกรณ์ที่ต้องการก่อน</span></div>';
   $('tot').textContent = baht(total);
   $('go').disabled = !L.length || !PAY;
   if (!L.length) openSheet(false);
@@ -597,7 +609,7 @@ async function loadHist(silent) {
     const list = await api('myEquipOrders', TOKEN, CODE);
     const sig = JSON.stringify(list); if (silent && sig === HIST) return; const first = !HIST; HIST = sig;
     el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' + flowHtml(o.status) +
-      o.items.map(i => '<div class="row"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + baht(i.price * i.qty) + '</b></div>').join('') +
+      o.items.map(i => '<div class="row"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + (i.full ? '<s>' + baht(i.full * i.qty) + '</s> ' : '') + baht(i.price * i.qty) + '</b></div>').join('') +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><b>รวม</b><b style="font-size:17px">' + baht(o.total) + '</b></div>' +
       '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + (o.site ? '<br>จัดส่งที่ ' + esc(o.site) : '') + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
       (o.status === 'กำลังจัดส่งโดยสายตรวจ' ? '<button class="primary-btn" data-recv="' + esc(o.id) + '">ได้รับอุปกรณ์แล้ว</button>' : '') +
@@ -651,7 +663,7 @@ $('mask').onclick = $('shClose').onclick = () => openSheet(false);
 $('pay').addEventListener('change', e => { PAY = e.target.value; renderPay(); renderCart(); });
 $('clr').onclick = async () => { if (Object.keys(CART).length && await ask('ล้างตะกร้า', 'ลบรายการทั้งหมดในตะกร้า?', 'ล้างตะกร้า')) { CART = {}; saveCart(); renderGrid(); renderCart(); } };
 $('go').onclick = async () => {
-  const L = cartLines(), total = L.reduce((a, l) => a + l.x.price * l.q, 0);
+  const L = cartLines(), total = L.reduce((a, l) => a + unitOf(l.x) * l.q, 0);
   if (!L.length || !PAY) return;
   if (DATA.units && !DATA.site) { openSheet(false); toast('กรุณาเลือกหน่วยงานประจำก่อนส่งคำขอ', 1); return pickUnit(); }
   if (!(await ask('ยืนยันการเบิก', L.length + ' รายการ รวม <b>' + baht(total) + '</b><br>ชำระโดย: ' + esc(DATA.pay[PAY]) + (DATA.site ? '<br>จัดส่งที่: <b>' + esc(DATA.site) + '</b>' : ''), 'ยืนยัน'))) return;
