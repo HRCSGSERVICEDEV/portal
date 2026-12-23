@@ -580,6 +580,8 @@
 .news summary small{display:block;margin-top:2px;font-weight:400;font-size:12px;color:#64748b}
 .news .pin{padding:1px 8px;border-radius:99px;background:#fff7ed;color:#c2410c;font-size:12px}
 .news p{margin:0;padding:0 16px 16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.news-img{padding:0 16px 16px;color:#64748b;font-size:13px}
+.news-img img{display:block;width:100%;height:auto;border-radius:12px}
 .news-msg{padding:32px 16px;text-align:center;color:#64748b}
 </style>
     <link rel="prefetch" href="equip.html" />
@@ -850,7 +852,7 @@
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myNews:1, myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const READS = {myNews:1, myNewsImage:1, myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -1265,13 +1267,24 @@
         if (page === 'devices') loadDevices();
         if (page === 'news') loadNews();
       }
+      /* โหลดรูปเมื่อเปิดอ่านหัวข้อนั้น (ไม่โหลดทุกรูปพร้อมกัน) */
+      async function newsImage(d) {
+        const el = d.querySelector('.news-img'); if (!d.open || !el || el.dataset.busy) return;
+        el.dataset.busy = '1'; el.textContent = 'กำลังโหลดรูป…';
+        try {
+          const img = new Image(); img.src = await run('myNewsImage', S.token, d.dataset.id);
+          img.alt = 'รูปประกอบประกาศ'; el.replaceChildren(img);
+        } catch (e) { delete el.dataset.busy; el.textContent = 'โหลดรูปไม่สำเร็จ ปิดแล้วเปิดหัวข้อนี้อีกครั้ง'; }
+      }
+      $('newsList').addEventListener('toggle', (e) => newsImage(e.target), true);
       async function loadNews() {
         const box = $('newsList'), open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
         if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
         try {
           const list = await run('myNews', S.token);
+          setTimeout(() => box.querySelectorAll('details[open]').forEach(newsImage), 0);
           box.innerHTML = list.length ? list.map((n) => '<details class="news" data-id="' + esc(n.id) + '"' + (open.has(n.id) ? ' open' : '') + '><summary><span>' + (n.pinned ? '<b class="pin">ปักหมุด</b> ' : '') + esc(n.title) +
-            '<small>' + Number(n.date.slice(8)) + ' ' + TH_S[n.date.slice(5, 7) - 1] + ' ' + (Number(n.date.slice(0, 4)) + 543) + '</small></span></summary><p>' + esc(n.body || 'ไม่มีรายละเอียดเพิ่มเติม') + '</p></details>').join('') : '<p class="news-msg">ยังไม่มีประกาศ</p>';
+            '<small>' + Number(n.date.slice(8)) + ' ' + TH_S[n.date.slice(5, 7) - 1] + ' ' + (Number(n.date.slice(0, 4)) + 543) + '</small></span></summary><p>' + esc(n.body || (n.hasImage ? '' : 'ไม่มีรายละเอียดเพิ่มเติม')) + '</p>' + (n.hasImage ? '<div class="news-img">กำลังโหลดรูป…</div>' : '') + '</details>').join('') : '<p class="news-msg">ยังไม่มีประกาศ</p>';
         } catch (e) { box.innerHTML = '<p class="news-msg">โหลดประกาศไม่สำเร็จ กดแท็บประกาศอีกครั้งเพื่อลองใหม่</p>'; }
       }
       document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
