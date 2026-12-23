@@ -572,6 +572,15 @@
 @keyframes upF{from{opacity:0}}@keyframes upU{from{transform:translateY(40px);opacity:0}}
 @media (min-width:700px){.up-mask{align-items:center}.up{border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.up-mask,.up{animation:none}}
+.news{margin-bottom:10px;border:1px solid #e2e8f0;border-radius:16px;background:#fff}
+.news summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;font-weight:600;cursor:pointer;list-style:none}
+.news summary::-webkit-details-marker{display:none}
+.news summary::after{content:"+";font-size:22px;color:#64748b}
+.news[open] summary::after{content:"−"}
+.news summary small{display:block;margin-top:2px;font-weight:400;font-size:12px;color:#64748b}
+.news .pin{padding:1px 8px;border-radius:99px;background:#fff7ed;color:#c2410c;font-size:12px}
+.news p{margin:0;padding:0 16px 16px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.news-msg{padding:32px 16px;text-align:center;color:#64748b}
 </style>
     <link rel="prefetch" href="equip.html" />
   </head>
@@ -687,6 +696,8 @@
         <select id="monthSelect" aria-label="เลือกเดือน"></select>
       </label>
 
+      <div class="view" id="view-news" hidden><div id="newsList"></div></div>
+
       <!-- ===== ภาพรวม ===== -->
       <div class="view" id="view-overview">
         <section class="hero" id="hero"></section>
@@ -740,6 +751,7 @@
 
     <nav class="bnav" id="nav" aria-label="เมนูหลัก">
       <button class="bn active" data-group="overview" data-page="overview"><svg class="icon"><use href="#i-home"></use></svg><span>ภาพรวม</span></button>
+      <button class="bn" data-group="news" data-page="news"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v3h4l9 5V6l-9 5zM7 14l1 6h3M20 10v5"/></svg><span>ประกาศ</span></button>
       <button class="bn" data-group="money" data-page="payslip"><svg class="icon"><use href="#i-wallet"></use></svg><span>เงินเดือน</span></button>
       <button class="bn" data-group="claim" data-page="request"><svg class="icon"><use href="#i-send"></use></svg><span>เบิก</span></button>
       <button class="bn" data-group="me" data-page="docs"><svg class="icon"><use href="#i-user"></use></svg><span>ข้อมูลฉัน</span></button>
@@ -803,7 +815,7 @@
       const plabel = (p) => TH_M[+p.slice(5) - 1] + ' ' + p.slice(0, 4);
       const prevPeriod = () => { const d = new Date(); let y = d.getFullYear() + 543, m = d.getMonth(); if (m < 1) { m = 12; y--; } return y + '-' + pad2(m); };
       const pshort = (p) => TH_S[+p.slice(5) - 1];
-      const PAGE_TITLES = {overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน', devices:'จัดการอุปกรณ์'};
+      const PAGE_TITLES = {news:'ประกาศ', overview:'ภาพรวม', payslip:'สลิปเงินเดือน', time:'วันทำงาน', docs:'ข้อมูลของฉัน', advance:'เงินเบิก', request:'แจ้งเบิกเงินล่วงหน้า', password:'เปลี่ยนรหัสผ่าน', devices:'จัดการอุปกรณ์'};
       const MONTH_PAGES = ['overview', 'payslip', 'advance'];
       /* จัดกลุ่มเมนูล่างเหลือ 4 แท็บ — หน้าประเภทเดียวกันรวมอยู่แท็บเดียว สลับด้วยแถบย่อยใต้หัวเรื่อง (.subnav) */
       const EQUIP_VISIBLE = true;    /* เปิดเป็น true เมื่อเปิดระบบเบิกอุปกรณ์จริง (ให้ตรงกับ EQUIP_OPEN ใน code.gs) */
@@ -812,7 +824,7 @@
         claim: [['request', 'แจ้งเบิกเงิน'], ['equip', 'เบิกอุปกรณ์', 'equip.html']],
         me: [['docs', 'ข้อมูลส่วนตัว'], ['time', 'วันทำงาน']]
       };
-      function groupOf(page) { if (page === 'overview') return 'overview'; return Object.keys(GROUPS).find((k) => GROUPS[k].some((x) => x[0] === page)) || ''; }
+      function groupOf(page) { if (page === 'overview' || page === 'news') return page; return Object.keys(GROUPS).find((k) => GROUPS[k].some((x) => x[0] === page)) || ''; }
       function markNav(page) { const g = groupOf(page); document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.group === g)); }
       function renderSubnav(page) {
         const el = $('subnav'), items = (GROUPS[groupOf(page)] || []).filter((x) => x[0] !== 'equip' || EQUIP_VISIBLE);
@@ -838,7 +850,7 @@
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const READS = {myNews:1, myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -1251,6 +1263,16 @@
         if (page === 'advance') loadBook();
         if (page === 'docs') loadDocs();
         if (page === 'devices') loadDevices();
+        if (page === 'news') loadNews();
+      }
+      async function loadNews() {
+        const box = $('newsList'), open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+        if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
+        try {
+          const list = await run('myNews', S.token);
+          box.innerHTML = list.length ? list.map((n) => '<details class="news" data-id="' + esc(n.id) + '"' + (open.has(n.id) ? ' open' : '') + '><summary><span>' + (n.pinned ? '<b class="pin">ปักหมุด</b> ' : '') + esc(n.title) +
+            '<small>' + Number(n.date.slice(8)) + ' ' + TH_S[n.date.slice(5, 7) - 1] + ' ' + (Number(n.date.slice(0, 4)) + 543) + '</small></span></summary><p>' + esc(n.body || 'ไม่มีรายละเอียดเพิ่มเติม') + '</p></details>').join('') : '<p class="news-msg">ยังไม่มีประกาศ</p>';
+        } catch (e) { box.innerHTML = '<p class="news-msg">โหลดประกาศไม่สำเร็จ กดแท็บประกาศอีกครั้งเพื่อลองใหม่</p>'; }
       }
       document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
       $('subnav').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (!b) return; if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); });
