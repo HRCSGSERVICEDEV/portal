@@ -1113,11 +1113,14 @@
       function rowHtml(r, i) {
         return '<div class="sel-item" style="flex-wrap:wrap" data-i="' + i + '"><div class="si-main"><b>' + esc(r.name) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></div>' +
           '<div class="si-right"><span class="si-amt">' + baht(num(r.amount)) + '</span><span class="si-act"><button type="button" class="ed-btn" data-edit="' + i + '">แก้ยอด</button><button type="button" class="x-btn" data-del="' + i + '">ลบ</button></span></div>' +
-          '<div style="flex-basis:100%">' + (r.pic ? '<div style="display:flex;align-items:center;gap:10px;color:#15803d;font-weight:700"><img src="' + r.pic.thumb + '" alt="ใบค่าแรง" style="max-width:64px;max-height:64px;border-radius:8px" />✓ แนบใบค่าแรงแล้ว</div>' : '<b style="color:#c2410c">⚠ ยังไม่ได้แนบใบค่าแรง</b>') +
-          slipBtns('data-pic="' + i + '"') + '</div></div>';
+          '<div style="flex-basis:100%">' + SLIP_KINDS.map((k) => { const p = (r.pics || {})[k[0]];
+            return slipHead(k[1], p) + (p ? '<img src="' + p.thumb + '" alt="' + k[1] + '" style="max-width:64px;max-height:64px;border-radius:8px" />' : '') + slipBtns('data-pic="' + i + '" data-k="' + k[0] + '"'); }).join('') + '</div></div>';
       }
       const slipBtns = (attr) => '<div class="slip-btns"><label class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
         '<label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>เลือกจากอัลบั้ม<input type="file" accept="image/*" ' + attr + ' /></label></div>';
+      const SLIP_KINDS = [['S', 'ใบค่าแรงเล็ก'], ['L', 'ใบค่าแรงใหญ่']];
+      const slipHead = (label, on) => '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px"><b>' + label + '</b><b style="color:' + (on ? 'var(--green)">✓ แนบแล้ว' : 'var(--red)">⚠ ยังไม่แนบ') + '</b></div>';
+      const slipMiss = (pics) => SLIP_KINDS.filter((k) => !pics[k[0]]).map((k) => k[1]).join(', ');
       function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
         return new Promise((ok, no) => {
           const url = URL.createObjectURL(file), im = new Image();
@@ -1133,19 +1136,19 @@
       async function loadSlips() {
         let list; try { list = await run('deptSlips', S.token); } catch (e) { return; }
         const box = $('slipList'); if (!box) return;
-        const miss = list.filter((x) => !x.has);
-        box.innerHTML = !list.length ? '' : '<div class="notice" style="margin-top:14px"><b>ใบค่าแรง · ' + (miss.length ? 'ยังขาด ' + miss.length + ' คน' : 'แนบครบแล้ว') + '</b>' +
-          list.map((x) => '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px"><span>' + esc(x.name) + ' <small>' + esc(x.id) + '</small><br><small style="color:' + (x.has ? '#15803d">✓ แนบแล้ว' : '#c2410c">⚠ ยังไม่แนบ') + '</small></span>' +
-            (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" style="max-width:48px;max-height:48px;border-radius:6px" />' : '') +
-            slipBtns('data-late="' + esc(x.id) + '" data-rk="' + esc(x.rk) + '"') + '</div>').join('') + '</div>';
+        const miss = list.filter((x) => slipMiss(x.pics) && SLIP_KINDS.some((k) => !(k[0] in x.pics)));
+        box.innerHTML = !list.length ? '' : '<div class="notice" style="margin-top:14px"><b>ใบค่าแรง · ' + (miss.length ? 'ยังไม่ครบ ' + miss.length + ' คน' : 'แนบครบแล้ว') + '</b>' +
+          list.map((x) => '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:10px"><b>' + esc(x.name) + '</b> <small>' + esc(x.id) + '</small>' + SLIP_KINDS.map((k) =>
+            slipHead(k[1], k[0] in x.pics) + (x.pics[k[0]] ? '<img src="' + esc(x.pics[k[0]]) + '" alt="' + k[1] + '" style="max-width:56px;max-height:56px;border-radius:6px" />' : '') +
+            slipBtns('data-k="' + k[0] + '" data-late="' + esc(x.id) + '" data-rk="' + esc(x.rk) + '"')).join('') + '</div>').join('') + '</div>';
       }
       $('reqBox').addEventListener('change', async (e) => {
         const t = e.target; if (!t.matches('input[type=file]') || !t.files[0]) return;
         try {
           const p = await slipRead(t.files[0]);
-          if (t.dataset.pic !== undefined) { const r = S.rows[+t.dataset.pic]; if (r) { r.pic = p; drawRows(); } return; }
+          if (t.dataset.pic !== undefined) { const r = S.rows[+t.dataset.pic]; if (r) { (r.pics = r.pics || {})[t.dataset.k] = p; drawRows(); } return; }
           showToast('กำลังอัปโหลดรูป…');
-          await run('deptUploadSlip', S.token, t.dataset.late, t.dataset.rk, p.image, p.thumb); showToast('แนบใบค่าแรงแล้ว'); await loadSlips();
+          await run('deptUploadSlip', S.token, t.dataset.late, t.dataset.rk, p.image, p.thumb, t.dataset.k); showToast('แนบใบค่าแรงแล้ว'); await loadSlips();
         } catch (err) { showToast(msg(err)); t.value = ''; }
       });
       function drawRows() {
@@ -1334,19 +1337,19 @@
         if (!rows.length) return showToast('กรุณาเพิ่มพนักงานอย่างน้อย 1 คน');
         const total = rows.reduce((s, r) => s + num(r.amount), 0);
         const names = '<div class="sum-names">' + rows.map((r) => '<div><span>' + esc(r.name) + '<small>' + esc(r.id) + '</small></span><b>' + baht(num(r.amount)) + '</b></div>').join('') + '</div>';
-        const miss = rows.filter((r) => !r.pic);
-        const warn = miss.length ? '<p class="hint" style="color:#c2410c">ยังไม่แนบใบค่าแรง ' + miss.length + ' คน: ' + miss.map((r) => esc(r.name)).join(', ') + '<br>ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>' : '<p class="hint">แนบใบค่าแรงครบทุกคน</p>';
+        const miss = rows.filter((r) => slipMiss(r.pics || {}));
+        const warn = miss.length ? '<p class="hint" style="color:#c2410c">ใบค่าแรงยังไม่ครบ ' + miss.length + ' คน: ' + miss.map((r) => esc(r.name) + ' (ขาด' + slipMiss(r.pics || {}) + ')').join(', ') + '<br>ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>' : '<p class="hint">แนบใบค่าแรงครบทุกคน</p>';
         if (!(await ask('ยืนยันการแจ้งเบิก', warn + sumRows([['หน่วยงาน', esc(S.adv.name)], ['จำนวนพนักงาน', rows.length + ' คน'], ['ยอดรวม', baht(total)]]) + names + '<p class="hint">ส่งแล้วแก้ไขยอดไม่ได้ (ยกเลิกคำขอที่ยังรอพิจารณาได้ที่แท็บเงินเบิก) · ระบบจะจำรายชื่อไว้ให้เลือกครั้งต่อไป</p>', 'ส่งคำขอ'))) return;
         const done = busy(btn, 'กำลังส่งคำขอ...');
         try {
           const res = await run('deptSubmitAdvance', S.token, rows.map((r) => ({id: r.id.trim(), name: r.name.trim(), position: r.position, amount: r.amount})));
-        const sk = res.skipped || [], skip = sk.map((x) => x.id), pics = rows.filter((r) => r.pic && !skip.includes(r.id.trim().toUpperCase()));
+        const sk = res.skipped || [], skip = sk.map((x) => x.id), pics = rows.filter((r) => !skip.includes(r.id.trim().toUpperCase())).flatMap((r) => Object.keys(r.pics || {}).map((k) => ({id: r.id.trim(), k, pic: r.pics[k]})));
         let failed = 0;
         for (let i = 0; i < pics.length; i++) {
           showToast('กำลังอัปโหลดใบค่าแรง ' + (i + 1) + '/' + pics.length);
-          try { await run('deptUploadSlip', S.token, pics[i].id.trim(), res.rk, pics[i].pic.image, pics[i].pic.thumb); } catch (err) { failed++; }
+          try { await run('deptUploadSlip', S.token, pics[i].id, res.rk, pics[i].pic.image, pics[i].pic.thumb, pics[i].k); } catch (err) { failed++; }
         }
-        if (failed) showToast('แนบรูปไม่สำเร็จ ' + failed + ' คน กรุณาแนบอีกครั้งในรายการด้านล่าง');
+        if (failed) showToast('แนบรูปไม่สำเร็จ ' + failed + ' รูป กรุณาแนบอีกครั้งในรายการด้านล่าง');
         S.rows = []; await loadAdv();
           await modal({kind: sk.length ? 'warn' : 'ok', title: 'รับคำขอแล้ว', html: '<p class="center">ส่งคำขอ ' + res.sent + ' รายการ ระบบกำลังบันทึก (ภายใน 1-2 นาที)</p>' +
             (sk.length ? '<div class="skip-list"><b>ข้าม ' + sk.length + ' รายการ (มีคำขอในรอบนี้แล้ว)</b><br>' + sk.map((s) => esc(s.id) + ' ' + esc(s.name)).join('<br>') + '</div>' : '')});

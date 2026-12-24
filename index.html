@@ -1654,6 +1654,9 @@ function unitPicker(units, current, save) {
       });
       const slipBtns = (attr) => '<div class="slip-btns"><label class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
         '<label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>เลือกจากอัลบั้ม<input type="file" accept="image/*" ' + attr + ' /></label></div>';
+      const SLIP_KINDS = [['S', 'ใบค่าแรงเล็ก'], ['L', 'ใบค่าแรงใหญ่']];
+      const slipHead = (label, on) => '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:14px"><b>' + label + '</b><b style="color:' + (on ? 'var(--green)">✓ แนบแล้ว' : 'var(--red)">⚠ ยังไม่แนบ') + '</b></div>';
+      const slipMiss = (pics) => SLIP_KINDS.filter((k) => !pics[k[0]]).map((k) => k[1]).join(', ');
       function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
         return new Promise((ok, no) => {
           const url = URL.createObjectURL(file), im = new Image();
@@ -1668,18 +1671,17 @@ function unitPicker(units, current, save) {
       async function loadSlips() {
         let list; try { list = await runRaw('mySlips', S.token); } catch (e) { return; }
         const box = $('slipList'); if (!box) return;
-        box.innerHTML = list.map((x) => '<div class="notice" style="margin-top:12px" data-rk="' + esc(x.rk) + '"><b>' + (x.has ? '✓ แนบใบค่าแรงแล้ว' : '⚠ ยังไม่ได้แนบใบค่าแรง') + '</b>' +
-          (x.thumb ? '<br><img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" data-view style="margin:6px 0;border-radius:8px;cursor:zoom-in" />' : '') +
-          slipBtns('') + '</div>').join('');
+        box.innerHTML = list.map((x) => '<div class="notice" style="margin-top:12px" data-rk="' + esc(x.rk) + '">' + SLIP_KINDS.map((k) => { const on = k[0] in x.pics;
+          return slipHead(k[1], on) + (x.pics[k[0]] ? '<img src="' + esc(x.pics[k[0]]) + '" alt="' + k[1] + '" data-view="' + k[0] + '" style="margin-top:6px;border-radius:8px;cursor:zoom-in" />' : '') + slipBtns('data-k="' + k[0] + '"'); }).join('') + '</div>').join('');
         box.onchange = async (e) => {
           const input = e.target, rk = input.closest('[data-rk]').dataset.rk; if (!input.files[0]) return;
           input.disabled = true; showToast('กำลังอัปโหลดรูป…');
-          try { const p = await slipRead(input.files[0]); await run('uploadSlip', S.token, rk, p.image, p.thumb); showToast('แนบใบค่าแรงแล้ว'); await loadSlips(); }
+          try { const p = await slipRead(input.files[0]); await run('uploadSlip', S.token, rk, p.image, p.thumb, input.dataset.k); showToast('แนบใบค่าแรงแล้ว'); await loadSlips(); }
           catch (err) { showToast(msg(err)); input.disabled = false; input.value = ''; }
         };
         box.onclick = async (e) => {
           if (!e.target.matches('[data-view]')) return;
-          try { const src = await run('slipImage', S.token, S.data.profile.id, e.target.closest('[data-rk]').dataset.rk);
+          try { const src = await run('slipImage', S.token, S.data.profile.id, e.target.closest('[data-rk]').dataset.rk, e.target.dataset.view);
             modal({kind: 'info', title: 'ใบค่าแรง', html: '<img src="' + src + '" alt="ใบค่าแรง" style="max-width:100%" />', actions: [{label: 'ปิด', value: true, primary: true}]}); }
           catch (err) { showToast(msg(err)); }
         };
@@ -1710,7 +1712,7 @@ function unitPicker(units, current, save) {
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input value="' + esc(r.name) + '" readonly /></label>' +
             '<label class="field"><span>จำนวนเงิน (บาท)</span><input id="reqAmt" type="number" inputmode="decimal" min="1" max="' + r.max + '" step="any" required placeholder="เช่น 1000" /></label>' +
-            '<div id="reqSlip">' + slipBtns('') + '</div><img id="reqPrev" alt="ตัวอย่างใบค่าแรง" hidden style="max-width:100%;max-height:260px;margin-bottom:12px;border-radius:12px" />' +
+            '<div id="reqSlip">' + SLIP_KINDS.map((k) => '<b style="font-size:14px">' + k[1] + '</b>' + slipBtns('data-k="' + k[0] + '"') + '<img data-prev="' + k[0] + '" alt="ตัวอย่าง' + k[1] + '" hidden style="max-width:100%;max-height:220px;margin-bottom:12px;border-radius:12px" />').join('') + '</div>' +
             '<button class="primary-btn" id="reqBtn">ส่งคำขอ</button></form>';
         } else if (r.done) h += '<div class="notice good">รอบนี้คุณแจ้งเบิกแล้ว ' + baht(r.done.amount) + ' · สถานะ ' + esc(r.done.status) + '</div>';
         h += '<div id="slipList"></div></article><article class="card panel"><h2>ประวัติการแจ้งเบิก</h2><p class="panel-sub">แตะที่รายการเพื่อดูรายละเอียด</p>' +
@@ -1719,23 +1721,25 @@ function unitPicker(units, current, save) {
         $('reqBox').innerHTML = h;
         $('rpOpen').addEventListener('click', openRoundPlan);
         const f = $('reqForm');
-        let pic = null;
+        const pics = {};
         loadSlips();
         if (f) $('reqSlip').addEventListener('change', async (e) => {
-          const file = e.target.files[0]; pic = null; $('reqPrev').hidden = true; $('reqBtn').disabled = !!file;
-          if (!file) return;
-          try { pic = await slipRead(file); $('reqPrev').src = pic.image; $('reqPrev').hidden = false; } catch (err) { showToast(msg(err)); e.target.value = ''; }
+          const file = e.target.files[0], k = e.target.dataset.k, img = $('reqSlip').querySelector('[data-prev="' + k + '"]');
+          delete pics[k]; img.hidden = true; if (!file) return;
+          $('reqBtn').disabled = true;
+          try { pics[k] = await slipRead(file); img.src = pics[k].image; img.hidden = false; } catch (err) { showToast(msg(err)); e.target.value = ''; }
           $('reqBtn').disabled = false;
         });
         if (f) f.addEventListener('submit', async (e) => {
           e.preventDefault();
           if (!(await ask('ตรวจสอบก่อนส่ง', '<p class="center">' + esc(r.name) + ' (' + esc(r.id) + ')<br><b>' + baht(Number($('reqAmt').value)) + '</b></p>' +
-            (pic ? '<img src="' + pic.image + '" alt="ใบค่าแรง" style="display:block;max-width:100%;max-height:240px;margin:8px auto" />' : '<p class="center" style="color:#c2410c">ยังไม่ได้แนบใบค่าแรง ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>'), 'ยืนยันส่งคำขอ'))) return;
+            SLIP_KINDS.map((k) => slipHead(k[1], pics[k[0]]) + (pics[k[0]] ? '<img src="' + pics[k[0]].image + '" alt="' + k[1] + '" style="display:block;max-width:100%;max-height:160px;margin:6px auto" />' : '')).join('') +
+            (slipMiss(pics) ? '<p class="center" style="color:#c2410c">ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>' : ''), 'ยืนยันส่งคำขอ'))) return;
           const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
           try {
             const rk = await run('submitAdvance', S.token, $('reqAmt').value);
             let note = 'รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)';
-            if (pic) { try { await run('uploadSlip', S.token, rk, pic.image, pic.thumb); } catch (err) { note = 'รับคำขอแล้ว แต่แนบรูปไม่สำเร็จ กรุณาแนบอีกครั้ง'; } }
+            for (const k of Object.keys(pics)) { try { await run('uploadSlip', S.token, rk, pics[k].image, pics[k].thumb, k); } catch (err) { note = 'รับคำขอแล้ว แต่แนบรูปไม่ครบ กรุณาแนบอีกครั้ง'; } }
             showToast(note); await loadRequest();
             /* ชวนเปิดพุชตรงนี้ เพื่อให้ได้รับผลอนุมัติ */
             if (OS && pushSupported() && !pushOn() && Notification.permission !== 'denied' && await ask('รับแจ้งเตือนผลอนุมัติ?', '<p class="center">เปิดการแจ้งเตือนเพื่อรู้ผลคำขอเบิกทันที</p>', 'เปิดแจ้งเตือน')) $('pushBtn').click();
