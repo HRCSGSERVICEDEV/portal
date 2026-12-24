@@ -588,6 +588,11 @@
 .bn.has-new{position:relative}
 .bn.has-new::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#dc2626}
 .news-msg{padding:32px 16px;text-align:center;color:#64748b}
+.slip-btns{display:flex;gap:10px;width:100%;margin:8px 0}
+.slip-btns label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:8px;border:2px solid #ea580c;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#c2410c}
+.slip-btns label.cam{background:#ea580c;color:#fff;box-shadow:0 4px 12px rgba(234,88,12,.35)}
+.slip-btns input{position:absolute;width:1px;height:1px;opacity:0}
+.slip-btns label:focus-within{outline:3px solid #1d4ed8;outline-offset:2px}
 </style>
     <link rel="prefetch" href="equip.html" />
   </head>
@@ -1644,6 +1649,8 @@ function unitPicker(units, current, save) {
         } catch (e) { showToast(msg(e)); }
         finally { b.disabled = false; if (S.data) syncUnit(); }
       });
+      const slipBtns = (attr) => '<div class="slip-btns"><label class="cam">📷 ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
+        '<label>🖼️ เลือกจากคลังภาพ<input type="file" accept="image/*" ' + attr + ' /></label></div>';
       function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
         return new Promise((ok, no) => {
           const url = URL.createObjectURL(file), im = new Image();
@@ -1660,7 +1667,7 @@ function unitPicker(units, current, save) {
         const box = $('slipList'); if (!box) return;
         box.innerHTML = list.map((x) => '<div class="notice" style="margin-top:12px" data-rk="' + esc(x.rk) + '"><b>' + (x.has ? '✓ แนบใบค่าแรงแล้ว' : '⚠ ยังไม่ได้แนบใบค่าแรง') + '</b>' +
           (x.thumb ? '<br><img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" data-view style="margin:6px 0;border-radius:8px;cursor:zoom-in" />' : '') +
-          '<label style="display:block;margin-top:6px">' + (x.has ? 'เปลี่ยนรูป' : 'ถ่ายรูป / เลือกรูป') + ' <input type="file" accept="image/*" /></label></div>').join('');
+          slipBtns('') + '</div>').join('');
         box.onchange = async (e) => {
           const input = e.target, rk = input.closest('[data-rk]').dataset.rk; if (!input.files[0]) return;
           input.disabled = true; showToast('กำลังอัปโหลดรูป…');
@@ -1700,7 +1707,7 @@ function unitPicker(units, current, save) {
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input value="' + esc(r.name) + '" readonly /></label>' +
             '<label class="field"><span>จำนวนเงิน (บาท)</span><input id="reqAmt" type="number" inputmode="decimal" min="1" max="' + r.max + '" step="any" required placeholder="เช่น 1000" /></label>' +
-            '<label class="field"><span>ถ่ายรูป / เลือกรูปใบค่าแรง</span><input id="reqSlip" type="file" accept="image/*" /></label><img id="reqPrev" alt="ตัวอย่างใบค่าแรง" hidden style="max-width:100%;max-height:260px;margin-bottom:12px;border-radius:12px" />' +
+            '<div id="reqSlip">' + slipBtns('') + '</div><img id="reqPrev" alt="ตัวอย่างใบค่าแรง" hidden style="max-width:100%;max-height:260px;margin-bottom:12px;border-radius:12px" />' +
             '<button class="primary-btn" id="reqBtn">ส่งคำขอ</button></form>';
         } else if (r.done) h += '<div class="notice good">รอบนี้คุณแจ้งเบิกแล้ว ' + baht(r.done.amount) + ' · สถานะ ' + esc(r.done.status) + '</div>';
         h += '<div id="slipList"></div></article><article class="card panel"><h2>ประวัติการแจ้งเบิก</h2><p class="panel-sub">แตะที่รายการเพื่อดูรายละเอียด</p>' +
@@ -1711,10 +1718,10 @@ function unitPicker(units, current, save) {
         const f = $('reqForm');
         let pic = null;
         loadSlips();
-        if (f) $('reqSlip').addEventListener('change', async () => {
-          const file = $('reqSlip').files[0]; pic = null; $('reqPrev').hidden = true; $('reqBtn').disabled = !!file;
+        if (f) $('reqSlip').addEventListener('change', async (e) => {
+          const file = e.target.files[0]; pic = null; $('reqPrev').hidden = true; $('reqBtn').disabled = !!file;
           if (!file) return;
-          try { pic = await slipRead(file); $('reqPrev').src = pic.image; $('reqPrev').hidden = false; } catch (err) { showToast(msg(err)); $('reqSlip').value = ''; }
+          try { pic = await slipRead(file); $('reqPrev').src = pic.image; $('reqPrev').hidden = false; } catch (err) { showToast(msg(err)); e.target.value = ''; }
           $('reqBtn').disabled = false;
         });
         if (f) f.addEventListener('submit', async (e) => {

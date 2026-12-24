@@ -618,7 +618,12 @@
       .wz-mode { display: flex; gap: 4px; margin: 0 0 14px; padding: 4px; border-radius: 14px; background: #eef2f6; }
       .wz-mode button { flex: 1; min-height: 40px; padding: 8px 10px; border: 0; border-radius: 11px; background: transparent; color: #64748b; font-size: 14px; font-weight: 600; transition: background .15s, color .15s; }
       .wz-mode button.on { background: #fff; color: var(--navy); box-shadow: 0 1px 4px rgba(15,23,42,.12); }
-    </style>
+    .slip-btns{display:flex;gap:10px;width:100%;margin:8px 0}
+.slip-btns label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:8px;border:2px solid #ea580c;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#c2410c}
+.slip-btns label.cam{background:#ea580c;color:#fff;box-shadow:0 4px 12px rgba(234,88,12,.35)}
+.slip-btns input{position:absolute;width:1px;height:1px;opacity:0}
+.slip-btns label:focus-within{outline:3px solid #1d4ed8;outline-offset:2px}
+</style>
   </head>
   <body>
         <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
@@ -1103,11 +1108,13 @@
         return card('none', 'รอบเบิกเงิน', 'ขณะนี้ยังไม่มีรอบเบิกจ่ายที่เปิดรับ', 'ปิดรับ', '');
       }
       function rowHtml(r, i) {
-        return '<div class="sel-item" data-i="' + i + '"><div class="si-main"><b>' + esc(r.name) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></div>' +
-          '<label style="cursor:pointer;font-size:12px;text-align:center;color:' + (r.pic ? '#15803d' : '#c2410c') + '">' + (r.pic ? '<img src="' + r.pic.thumb + '" alt="ใบค่าแรง" style="display:block;max-width:48px;max-height:48px;margin:auto;border-radius:6px" />✓ แนบแล้ว' : '<span style="font-size:22px">📷</span><br>แนบใบ') +
-          '<input type="file" accept="image/*" data-pic="' + i + '" hidden /></label>' +
-          '<div class="si-right"><span class="si-amt">' + baht(num(r.amount)) + '</span><span class="si-act"><button type="button" class="ed-btn" data-edit="' + i + '">แก้ยอด</button><button type="button" class="x-btn" data-del="' + i + '">ลบ</button></span></div></div>';
+        return '<div class="sel-item" style="flex-wrap:wrap" data-i="' + i + '"><div class="si-main"><b>' + esc(r.name) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></div>' +
+          '<div class="si-right"><span class="si-amt">' + baht(num(r.amount)) + '</span><span class="si-act"><button type="button" class="ed-btn" data-edit="' + i + '">แก้ยอด</button><button type="button" class="x-btn" data-del="' + i + '">ลบ</button></span></div>' +
+          '<div style="flex-basis:100%">' + (r.pic ? '<div style="display:flex;align-items:center;gap:10px;color:#15803d;font-weight:700"><img src="' + r.pic.thumb + '" alt="ใบค่าแรง" style="max-width:64px;max-height:64px;border-radius:8px" />✓ แนบใบค่าแรงแล้ว</div>' : '<b style="color:#c2410c">⚠ ยังไม่ได้แนบใบค่าแรง</b>') +
+          slipBtns('data-pic="' + i + '"') + '</div></div>';
       }
+      const slipBtns = (attr) => '<div class="slip-btns"><label class="cam">📷 ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
+        '<label>🖼️ เลือกจากคลังภาพ<input type="file" accept="image/*" ' + attr + ' /></label></div>';
       function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
         return new Promise((ok, no) => {
           const url = URL.createObjectURL(file), im = new Image();
@@ -1125,9 +1132,9 @@
         const box = $('slipList'); if (!box) return;
         const miss = list.filter((x) => !x.has);
         box.innerHTML = !list.length ? '' : '<div class="notice" style="margin-top:14px"><b>ใบค่าแรง · ' + (miss.length ? 'ยังขาด ' + miss.length + ' คน' : 'แนบครบแล้ว') + '</b>' +
-          list.map((x) => '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><span>' + esc(x.name) + ' <small>' + esc(x.id) + '</small><br><small style="color:' + (x.has ? '#15803d">✓ แนบแล้ว' : '#c2410c">⚠ ยังไม่แนบ') + '</small></span>' +
+          list.map((x) => '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:14px"><span>' + esc(x.name) + ' <small>' + esc(x.id) + '</small><br><small style="color:' + (x.has ? '#15803d">✓ แนบแล้ว' : '#c2410c">⚠ ยังไม่แนบ') + '</small></span>' +
             (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" style="max-width:48px;max-height:48px;border-radius:6px" />' : '') +
-            '<label style="cursor:pointer;margin-left:auto">📷 ' + (x.has ? 'เปลี่ยน' : 'แนบใบ') + '<input type="file" accept="image/*" data-late="' + esc(x.id) + '" data-rk="' + esc(x.rk) + '" hidden /></label></div>').join('') + '</div>';
+            slipBtns('data-late="' + esc(x.id) + '" data-rk="' + esc(x.rk) + '"') + '</div>').join('') + '</div>';
       }
       $('reqBox').addEventListener('change', async (e) => {
         const t = e.target; if (!t.matches('input[type=file]') || !t.files[0]) return;
