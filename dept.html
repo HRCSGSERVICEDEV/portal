@@ -626,8 +626,24 @@
 .slip-btns .cam svg{stroke:#fff}
 .slip-btns input{position:absolute;width:1px;height:1px;opacity:0}
 .slip-btns label:focus-within{outline:3px solid var(--green);outline-offset:2px}
+
+/* ===== ความรู้สึกแบบแอป: สลับหน้าไว ไม่มีแถบ/วงกลมโหลด ===== */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+button,a,summary,.bnav,.topbar,.seg,.subnav,.chips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.view:not([hidden])>*,#slipBox>.card,#advBox>*,#docsBox>.card,.chart .bar,.anim>*,.img img{animation:none}
+.view:not([hidden]){animation:viewIn .16s ease-out}
+.sk{background:#e9eef3;animation:skIn .15s .35s both}
+.sk.d{background:rgba(255,255,255,.16)}
+.loading{animation:skIn .15s .6s both}
+.loading::before{display:none}
+@keyframes viewIn{from{opacity:.4}}
+@keyframes skIn{from{opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 </style>
-  </head>
+  <style>.has-sess #loginWrap{display:none}</style>
+<script>try{if(localStorage.getItem('csg_dsess'))document.documentElement.classList.add('has-sess')}catch(e){}</script>
+</head>
   <body>
         <svg aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
       <defs>
@@ -754,7 +770,7 @@
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <div id="topProg" aria-hidden="true"><i></i></div>
+    
     <div id="slowNote" role="status" aria-live="polite"><span id="slowTxt"></span><button type="button" id="slowRetry" hidden>ลองใหม่</button></div>
     <div id="rotateMsg" role="alert"><div><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg><p>กรุณาหมุนเครื่องเป็นแนวตั้ง</p></div></div>
 
@@ -796,25 +812,13 @@
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, deptNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
       const READS = {deptSlips: 1, myBanners: 1, myBannerImage: 1, deptBootstrap: 1, deptAdvances: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
-      const Prog = (() => {
-        const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
-        let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
-        const set = (p) => { bar.style.transform = 'scaleX(' + p / 100 + ')'; };
-        function reset() { bar.style.transition = 'none'; set(0); void bar.offsetWidth; bar.style.transition = ''; }
-        function reveal() { clearTimeout(tHide); clearTimeout(tReset); reset(); on = true; w = 12; box.classList.add('on'); set(w); tTrick = setInterval(() => { w += (92 - w) * 0.07; set(w); }, 350); }
-        function refresh() { txt.textContent = longOn ? 'ใช้เวลานานกว่าปกติ' : 'กำลังดึงข้อมูลจากระบบ อาจใช้เวลาสักครู่'; btn.hidden = !(longOn && reads > 0); }
-        function slow() { note.classList.add('show'); tLong = setTimeout(() => { longOn = true; refresh(); }, 6000); }
-        function finish() {
-          clearTimeout(tShow); clearInterval(tTrick); clearTimeout(tSlow); clearTimeout(tLong);
-          note.classList.remove('show'); longOn = false; refresh();
-          if (!on) return;
-          on = false; set(100);
-          tHide = setTimeout(() => { box.classList.remove('on'); tReset = setTimeout(reset, 300); }, 220);
-        }
-        btn.addEventListener('click', () => location.reload());
+      const Prog = (() => {   /* ไม่มีแถบโหลด: แจ้งเฉพาะเมื่ออ่านข้อมูลค้างเกิน 10 วิ พร้อมปุ่มลองใหม่ */
+        const note = $('slowNote');
+        let n = 0, t;
+        $('slowRetry').addEventListener('click', () => location.reload());
         return {
-          start(rd) { n++; if (rd) reads++; if (n === 1) { tShow = setTimeout(reveal, 200); tSlow = setTimeout(slow, 4000); } refresh(); },
-          done(rd) { n--; if (rd) reads--; if (n > 0) refresh(); else finish(); }
+          start(rd) { if (rd && ++n === 1) t = setTimeout(() => { $('slowTxt').textContent = 'ใช้เวลานานกว่าปกติ'; $('slowRetry').hidden = false; note.classList.add('show'); }, 10000); },
+          done(rd) { if (rd && --n === 0) { clearTimeout(t); note.classList.remove('show'); } }
         };
       })();
       async function run(fn, ...args) {
@@ -989,7 +993,7 @@
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
         try { closeWiz(); } catch (e) {}
-        S.token = ''; S.uid = ''; S.adv = null; S.extra = null; S.notifs = null; S.sec = []; S.rows = []; seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; S.uid = ''; S.adv = null; S.extra = null; S.notifs = null; S.sec = []; S.rows = []; seenMem = null; try { sessionStorage.removeItem('csg_dboot'); localStorage.removeItem('csg_dboot'); } catch (e) {} pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true; closePops();
         $('loginWrap').hidden = false; $('loginErr').textContent = reason || '';
       }
@@ -1018,7 +1022,7 @@
         document.querySelectorAll('.bn').forEach((b) => b.classList.toggle('active', b.dataset.page === 'advance'));
         document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-advance'));
         $('sbName').textContent = ''; $('sbSite').textContent = '';
-        $('pageTitle').textContent = PAGE_TITLES.advance; $('tbTitle').textContent = PAGE_TITLES.advance; $('pageSub').textContent = 'กำลังโหลดข้อมูล...'; $('pageSub').hidden = false;
+        $('pageTitle').textContent = PAGE_TITLES.advance; $('tbTitle').textContent = PAGE_TITLES.advance; $('pageSub').textContent = ''; $('pageSub').hidden = true;
         ['reqBox', 'infoBox', 'devBox'].forEach((id) => ($(id).innerHTML = ''));
         $('advBox').innerHTML = skPanel(4) + skPanel(3);
       }
@@ -1056,9 +1060,10 @@
         if (S.page === 'info') renderInfo();
       }
       async function loadAdv() {
+        const before = JSON.stringify(S.adv);
         try { S.adv = await run('deptAdvances', S.token); }
         catch (err) { if (S.token && !S.adv) { const h = '<article class="card panel"><div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div></article>'; $('advBox').innerHTML = h; $('reqBox').innerHTML = h; } return; }
-        if (S.token && (S.page === 'advance' || S.page === 'request')) render();
+        if (S.token && JSON.stringify(S.adv) !== before && (S.page === 'advance' || S.page === 'request')) render();
       }
 
       /* ---------- เงินเบิก (ประวัติเฉพาะรายการที่แจ้งผ่านบัญชีหน่วยงาน) ---------- */
@@ -1415,15 +1420,23 @@
       }
 
       /* ---------- กู้เซสชันจากอุปกรณ์นี้ตอนโหลดหน้า ---------- */
+      /* true = จำข้อมูลหน้าแรกไว้ในเครื่อง เปิดใหม่เห็นทันที (อย่าเปิดถ้าใช้เครื่องร่วมกัน) · false = จำเฉพาะรอบที่เปิดอยู่ */
+      const KEEP_ON_DEVICE = false;
+      const bootStore = () => (KEEP_ON_DEVICE ? localStorage : sessionStorage);
+      function cacheBoot(t, b) { if (b && b.profile && !b.err) try { bootStore().setItem('csg_dboot', JSON.stringify({t, b})); } catch (e) {} }
+      function readBoot(t) { try { const o = JSON.parse(bootStore().getItem('csg_dboot') || 'null'); return o && o.t === t ? o.b : null; } catch (e) { return null; } }
       async function restore() {
         let o = null; try { o = JSON.parse(readSess() || 'null'); } catch (e) {}
         if (!o || !o.t) return false;
         $('loginWrap').hidden = true;
         S.token = o.t; S.role = 'dept'; S.name = o.n || '';
         try {
+          const c = readBoot(S.token);
+          if (c) { await enter(c); return true; }   /* go('advance') ใน enter จะดึงข้อมูลล่าสุดตามมาเอง */
           showSkeleton();
           const b = await run('deptBootstrap', S.token);
           if (!S.token) return false;
+          cacheBoot(S.token, b);
           await enter(b);
           return true;
         } catch (err) {
@@ -1667,7 +1680,8 @@
       }
 
       (async function boot() {
-        const init = readLineReturn(), ok = await restore();
+        const init = readLineReturn(), restoring = restore(); document.documentElement.classList.remove('has-sess');
+        const ok = await restoring;
         if (init.code && init.state) return handleLineReturn(init, ok);
         if (!ok && inLine && !IN_GAS && !ssGet('csg_dnoauto')) startLine('login');   /* เปิดจากเมนู LINE → พาไปล็อกอิน LINE อัตโนมัติ */
       })();

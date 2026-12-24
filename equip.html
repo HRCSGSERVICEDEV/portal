@@ -249,6 +249,20 @@ body.has-cart main{padding-bottom:calc(196px + var(--safe-b))}
 .zoom button{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1;cursor:pointer}
 .bnav a.has-new{position:relative}
 .bnav a.has-new::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#dc2626}
+
+/* ===== ความรู้สึกแบบแอป: สลับหน้าไว ไม่มีแถบ/วงกลมโหลด ===== */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+button,a,summary,.bnav,.topbar,.seg,.subnav,.chips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.view:not([hidden])>*,#slipBox>.card,#advBox>*,#docsBox>.card,.chart .bar,.anim>*,.img img{animation:none}
+.view:not([hidden]){animation:viewIn .16s ease-out}
+.sk{background:#e9eef3;animation:skIn .15s .35s both}
+.sk.d{background:rgba(255,255,255,.16)}
+.loading{animation:skIn .15s .6s both}
+.loading::before{display:none}
+@keyframes viewIn{from{opacity:.4}}
+@keyframes skIn{from{opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 </style>
 <link rel="prefetch" href="./">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -426,7 +440,7 @@ async function reportPaid(oid) {
     await api('reportEquipPaid', TOKEN, oid, f ? await shrink(f) : '', CODE);
     busy('แจ้งโอนเรียบร้อย', 'รอผู้ดูแลตรวจสอบ', true); setTimeout(() => busy(), 1600);
   } catch (er) { busy(); toast(er.message, 1); }
-  loadHist(true);
+  loadHist();
 }
 
 /* token ของพนักงานที่ล็อกอินไว้ในพอร์ทัล (โดเมนเดียวกัน) */
@@ -539,7 +553,9 @@ async function boot() {
   ssSet('eq_data', JSON.stringify({t: TOKEN, d: fresh}));
   DATA = fresh;
   if (JSON.stringify(fresh) !== shown) start();
+  if (!ssGet('eq_hist')) api('myEquipOrders', TOKEN, CODE).then(l => ssSet('eq_hist', JSON.stringify({t: TOKEN, l}))).catch(() => {});
 }
+document.querySelector('.bnav a.active').addEventListener('click', e => { e.preventDefault(); window.scrollTo({top: 0, behavior: 'smooth'}); });
 
 /* ===== รายการ (การ์ด) ===== */
 function renderChips() {
@@ -616,12 +632,9 @@ function flowHtml(s) {
 }
 const dt = s => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleString('th-TH', {dateStyle: 'medium', timeStyle: 'short'}); };
 let HIST = '';
-async function loadHist(silent) {
-  const el = $('hist'); if (!silent) { HIST = ''; el.innerHTML = [0, 1].map(() => '<article class="card ord"><span class="sk" style="height:18px;width:45%"></span><span class="sk" style="height:12px;margin-top:14px"></span><span class="sk" style="height:12px;width:70%;margin-top:10px"></span></article>').join(''); }
-  try {
-    const list = await api('myEquipOrders', TOKEN, CODE);
-    const sig = JSON.stringify(list); if (silent && sig === HIST) return; const first = !HIST; HIST = sig;
-    el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' + flowHtml(o.status) +
+function drawHist(list) {
+  const el = $('hist'); HIST = JSON.stringify(list);
+  el.innerHTML = list.length ? list.map(o => '<article class="card ord"><div class="h"><b>' + esc(o.id) + '</b><span class="sp"></span><span class="tag ' + (TAGC[o.status] || 'off') + '">' + esc(o.status) + '</span></div>' + flowHtml(o.status) +
       o.items.map(i => '<div class="row"><span>' + esc(i.name) + ' × ' + i.qty + '</span><b>' + (i.full ? '<s>' + baht(i.full * i.qty) + '</s> ' : '') + baht(i.price * i.qty) + '</b></div>').join('') +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><b>รวม</b><b style="font-size:17px">' + baht(o.total) + '</b></div>' +
       '<div class="m">ส่งเมื่อ ' + esc(dt(o.at)) + (o.site ? '<br>จัดส่งที่ ' + esc(o.site) : '') + '<br>ชำระโดย ' + esc(o.payLabel) + (o.periodLabel ? ' · หักเงินเดือนงวด ' + esc(o.periodLabel) : '') + (o.note ? '<br>หมายเหตุ: ' + esc(o.note) : '') + (o.doneAt ? '<br>' + (o.doneHow === 'auto' ? 'ปิดอัตโนมัติเมื่อ ' : 'ได้รับเมื่อ ') + esc(dt(o.doneAt)) : '') + '</div>' +
@@ -631,8 +644,20 @@ async function loadHist(silent) {
       (o.status === 'รอดำเนินการ' && o.paidAt && !o.hasSlip ? '<button class="btn" data-paid="' + esc(o.id) + '">แนบสลิป</button>' : '') +
       (o.status === 'รอดำเนินการ' && !o.paidAt ? '<button class="btn danger" data-cancel="' + esc(o.id) + '">ยกเลิกคำขอ</button>' : '') + '</article>').join('')
       : '<div class="empty"><b>ยังไม่มีประวัติการเบิก</b><span>คำขอที่ส่งแล้วจะแสดงที่นี่</span></div>';
-    if (first) enter(el);
-  } catch (e) { if (!silent) el.innerHTML = '<div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(e.message) + '</span></div>'; }
+}
+/* โชว์ประวัติที่จำไว้ทันที แล้วอัปเดตเบื้องหลัง */
+async function loadHist() {
+  const el = $('hist'), t = TOKEN;
+  if (!HIST) {
+    let c = null; try { c = JSON.parse(ssGet('eq_hist') || 'null'); } catch (x) {}
+    if (c && c.t === t) drawHist(c.l);
+    else el.innerHTML = [0, 1].map(() => '<article class="card ord"><span class="sk" style="height:18px;width:45%"></span><span class="sk" style="height:12px;margin-top:14px"></span><span class="sk" style="height:12px;width:70%;margin-top:10px"></span></article>').join('');
+  }
+  try {
+    const list = await api('myEquipOrders', t, CODE);
+    ssSet('eq_hist', JSON.stringify({t, l: list}));
+    if (JSON.stringify(list) !== HIST) drawHist(list);
+  } catch (e) { if (!HIST) el.innerHTML = '<div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(e.message) + '</span></div>'; }
 }
 function showTab(t) {
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -658,7 +683,7 @@ document.addEventListener('click', async e => {
   if (rv) {
     if (!(await ask('ได้รับอุปกรณ์แล้ว', 'ยืนยันว่าได้รับอุปกรณ์ของคำขอ ' + esc(rv.dataset.recv) + ' ครบแล้ว?', 'ได้รับแล้ว'))) return;
     rv.disabled = true;
-    try { await api('confirmEquipReceived', TOKEN, rv.dataset.recv, CODE); toast('เสร็จสิ้นเรียบร้อย'); } catch (er) { toast(er.message, 1); }
+    try { await api('confirmEquipReceived', TOKEN, rv.dataset.recv, CODE); toast('เสร็จสิ้นเรียบร้อย'); } catch (er) { rv.disabled = false; toast(er.message, 1); }
     loadHist(); return;
   }
   const c = t.closest('[data-cancel]');
@@ -666,7 +691,7 @@ document.addEventListener('click', async e => {
     if (!(await ask('ยกเลิกคำขอ', 'ยืนยันยกเลิกคำขอ ' + esc(c.dataset.cancel) + ' ?', 'ยกเลิกคำขอ'))) return;
     busy('กำลังยกเลิก…', 'กรุณารอสักครู่');
     try { await api('cancelEquipOrder', TOKEN, c.dataset.cancel, CODE); toast('ยกเลิกคำขอแล้ว'); } catch (er) { toast(er.message, 1); }
-    busy(); loadHist(true);
+    busy(); loadHist();
   }
 });
 $('grid').addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.parentNode.innerHTML = '<svg class="icon"><use href="#i-tool"></use></svg>'; }, true);
@@ -692,7 +717,7 @@ $('go').onclick = async () => {
   }
 };
 /* อัปเดตสเตทเองขณะเปิดดูประวัติ */
-const refreshHist = () => { if (TOKEN && !document.hidden && !$('hist').hidden && $('modal').hidden) loadHist(true); };
+const refreshHist = () => { if (TOKEN && !document.hidden && !$('hist').hidden && $('modal').hidden) loadHist(); };
 setInterval(refreshHist, 30000);
 document.addEventListener('visibilitychange', refreshHist);
 /* กดรูปเพื่อดูแบบเต็ม: แตะที่ใดก็ได้ หรือกด Esc เพื่อปิด */

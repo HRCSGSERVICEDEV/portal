@@ -596,9 +596,25 @@
 .slip-btns .cam svg{stroke:#fff}
 .slip-btns input{position:absolute;width:1px;height:1px;opacity:0}
 .slip-btns label:focus-within{outline:3px solid var(--green);outline-offset:2px}
+
+/* ===== ความรู้สึกแบบแอป: สลับหน้าไว ไม่มีแถบ/วงกลมโหลด ===== */
+html{-webkit-tap-highlight-color:transparent}
+body{overscroll-behavior-y:none}
+button,a,summary,.bnav,.topbar,.seg,.subnav,.chips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.view:not([hidden])>*,#slipBox>.card,#advBox>*,#docsBox>.card,.chart .bar,.anim>*,.img img{animation:none}
+.view:not([hidden]){animation:viewIn .16s ease-out}
+.sk{background:#e9eef3;animation:skIn .15s .35s both}
+.sk.d{background:rgba(255,255,255,.16)}
+.loading{animation:skIn .15s .6s both}
+.loading::before{display:none}
+@keyframes viewIn{from{opacity:.4}}
+@keyframes skIn{from{opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s}
 </style>
     <link rel="prefetch" href="equip.html" />
-  </head>
+  <style>.has-sess #loginWrap{display:none}</style>
+<script>try{if(localStorage.getItem('csg_sess'))document.documentElement.classList.add('has-sess')}catch(e){}</script>
+</head>
   <body>
     <div id="annBar" role="status"><svg class="icon" viewBox="0 0 24 24"><use href="#i-tool"></use></svg><span>ระบบกำลังอยู่ระหว่างการพัฒนา</span><button type="button" id="annClose" aria-label="ปิดประกาศ"><svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
     <script>try { if (sessionStorage.getItem('annClosed') === '1') document.documentElement.classList.remove('has-ann'); } catch (e) {}</script>
@@ -799,7 +815,7 @@
       </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <div id="topProg" aria-hidden="true"><i></i></div>
+    
     <div id="slowNote" role="status" aria-live="polite"><span id="slowTxt"></span><button type="button" id="slowRetry" hidden>ลองใหม่</button></div>
     <div id="rotateMsg" role="alert"><div><svg class="icon" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></svg><p>กรุณาหมุนเครื่องเป็นแนวตั้ง</p></div></div>
 
@@ -866,25 +882,13 @@
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, myNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
       const READS = {myNews:1, myNewsImage:1, myBanners: 1, myBannerImage: 1, myBootstrap: 1, myData: 1, myExtra: 1, myWorkDays: 1, myProfile: 1, myAdvances: 1, myAdvanceBook: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
-      const Prog = (() => {
-        const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
-        let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
-        const set = (p) => { bar.style.transform = 'scaleX(' + p / 100 + ')'; };
-        function reset() { bar.style.transition = 'none'; set(0); void bar.offsetWidth; bar.style.transition = ''; }
-        function reveal() { clearTimeout(tHide); clearTimeout(tReset); reset(); on = true; w = 12; box.classList.add('on'); set(w); tTrick = setInterval(() => { w += (92 - w) * 0.07; set(w); }, 350); }
-        function refresh() { txt.textContent = longOn ? 'ใช้เวลานานกว่าปกติ' : 'กำลังดึงข้อมูลจากระบบ อาจใช้เวลาสักครู่'; btn.hidden = !(longOn && reads > 0); }
-        function slow() { note.classList.add('show'); tLong = setTimeout(() => { longOn = true; refresh(); }, 6000); }
-        function finish() {
-          clearTimeout(tShow); clearInterval(tTrick); clearTimeout(tSlow); clearTimeout(tLong);
-          note.classList.remove('show'); longOn = false; refresh();
-          if (!on) return;
-          on = false; set(100);
-          tHide = setTimeout(() => { box.classList.remove('on'); tReset = setTimeout(reset, 300); }, 220);
-        }
-        btn.addEventListener('click', () => location.reload());
+      const Prog = (() => {   /* ไม่มีแถบโหลด: แจ้งเฉพาะเมื่ออ่านข้อมูลค้างเกิน 10 วิ พร้อมปุ่มลองใหม่ */
+        const note = $('slowNote');
+        let n = 0, t;
+        $('slowRetry').addEventListener('click', () => location.reload());
         return {
-          start(rd) { n++; if (rd) reads++; if (n === 1) { tShow = setTimeout(reveal, 200); tSlow = setTimeout(slow, 4000); } refresh(); },
-          done(rd) { n--; if (rd) reads--; if (n > 0) refresh(); else finish(); }
+          start(rd) { if (rd && ++n === 1) t = setTimeout(() => { $('slowTxt').textContent = 'ใช้เวลานานกว่าปกติ'; $('slowRetry').hidden = false; note.classList.add('show'); }, 10000); },
+          done(rd) { if (rd && --n === 0) { clearTimeout(t); note.classList.remove('show'); } }
         };
       })();
       async function run(fn, ...args) {
@@ -1082,7 +1086,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
-        S.token = ''; RP = null; ['csg_c_news', 'csg_c_rp'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} }); $('newsList').innerHTML = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; S.units = null; closeUnitPicker(); paintUnit(false); ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; RP = null; ['csg_c_news', 'csg_c_rp'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} }); $('newsList').innerHTML = ''; S.data = null; S.book = null; S.req = null; S.docs = null; S.dev = null; S.scroll = {}; S.lastSub = {}; dropBoot(); S.extra = null; S.role = ''; S.notifs = null; S.sec = []; S.units = null; closeUnitPicker(); paintUnit(false); ['eq_data', 'eq_hist', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -1146,22 +1150,49 @@
         document.querySelectorAll('.view').forEach((v) => (v.hidden = v.id !== 'view-overview'));
         $('monthPick').hidden = true;
         $('tpAvatar').textContent = ''; $('sbName').textContent = ''; $('sbSite').textContent = '';
-        $('pageTitle').textContent = 'สวัสดี'; $('tbTitle').textContent = PAGE_TITLES.overview; $('pageSub').textContent = 'กำลังโหลดข้อมูล...'; $('pageSub').hidden = false;
+        $('pageTitle').textContent = 'สวัสดี'; $('tbTitle').textContent = PAGE_TITLES.overview; $('pageSub').textContent = ''; $('pageSub').hidden = true;
         ['slipBox', 'advBox', 'timeBox', 'docsBox', 'devBox'].forEach((id) => ($(id).innerHTML = ''));
         $('reqBox').innerHTML = skPanel(4) + skPanel(3);
         skeletonHome();
       }
       /* โหลดข้อมูลหน้าแรกทั้งหมดในครั้งเดียว (myBootstrap) · ถ้า backend ยังไม่ได้ Deploy เวอร์ชันที่มี myBootstrap → ยิง 3 ครั้งพร้อมกันแทน (ยังเร็วกว่าเดิมที่ยิงต่อกัน) */
       /* เก็บข้อมูลหน้าแรกไว้ในแท็บนี้ (sessionStorage) เพื่อกลับจาก equip.html ได้ทันที · ล้างเมื่อออกจากระบบ */
-      function cacheBoot(t, b) { if (b && b.data) ssSet('csg_boot', JSON.stringify({t, b})); }
-      function readBoot(t) { try { const o = JSON.parse(ssGet('csg_boot') || 'null'); return o && o.t === t ? o.b : null; } catch (e) { return null; } }
-      async function refreshBoot() {
-        const t = S.token;
+      /* true = จำข้อมูลหน้าแรกไว้ในเครื่อง เปิดแอปใหม่เห็นข้อมูลทันที (มีข้อมูลเงินเดือนค้างในเครื่อง อย่าเปิดถ้าใช้เครื่องร่วมกัน) · false = จำเฉพาะรอบที่เปิดอยู่ */
+      const KEEP_ON_DEVICE = false;
+      const bootStore = () => (KEEP_ON_DEVICE ? localStorage : sessionStorage);
+      function cacheBoot(t, b) { if (b && b.data) try { bootStore().setItem('csg_boot', JSON.stringify({t, b})); } catch (e) {} }
+      function readBoot(t) { try { const o = JSON.parse(bootStore().getItem('csg_boot') || 'null'); return o && o.t === t ? o.b : null; } catch (e) { return null; } }
+      function dropBoot() { ssDel('csg_boot'); lsDel('csg_boot'); }
+      const bootSig = () => JSON.stringify([S.data, S.extra, S.work]);
+      let bootAt = 0;
+      async function refreshBoot(silent) {
+        const t = S.token; bootAt = Date.now();
         try {
-          const b = await loadBoot(); if (S.token !== t || !b.data) return;
+          const b = await (silent ? runRaw('myBootstrap', t).then((r) => { if (S.token === t) cacheBoot(t, r); return r; }) : loadBoot()); if (S.token !== t || !b.data) return;
+          const before = bootSig();
           S.data = b.data; S.extra = b.extra || null; S.work = b.work || [];
+          if (bootSig() === before) return;   /* ข้อมูลเดิม ไม่ต้องวาดใหม่ */
           buildMonths(); refreshLineBtn(); updateSoon(); render();
-        } catch (e) { if (S.token) showToast(msg(e)); }
+        } catch (e) { if (S.token && !silent) showToast(msg(e)); }
+      }
+      /* กลับเข้าแอปหลังพักไว้เกิน 1 นาที → อัปเดตเงียบ ๆ */
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.data && Date.now() - bootAt > 60000) refreshBoot(true); });
+
+      /* ดึงข้อมูลแท็บอื่นล่วงหน้า (ทีละรายการ) ให้กดแล้วขึ้นทันที */
+      async function prefetch() {
+        const t = S.token, live = () => S.token === t;
+        if (!t || (navigator.connection && navigator.connection.saveData)) return;
+        const jobs = [
+          async () => { if (!S.req) { const r = await runRaw('myAdvances', t); if (live()) { S.req = r; S.units = r.units || []; } } },
+          async () => { if (!S.docs) { const r = await runRaw('myProfile', t); if (live()) S.docs = r; } },
+          async () => { if (!S.book) { const r = await runRaw('myAdvanceBook', t); if (live()) S.book = r; } },
+          async () => {
+            if (!EQUIP_VISIBLE || lsGet('eq_mode') === 'code' || ssGet('eq_data')) return;
+            const d = await runRaw('myEquipment', t, '');
+            if (live() && d && !d.locked) ssSet('eq_data', JSON.stringify({t, d}));
+          }
+        ];
+        for (const job of jobs) { if (!live()) return; try { await job(); } catch (e) {} }
       }
       async function loadBoot() {
         const t = S.token;
@@ -1187,7 +1218,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); checkNews(); fetchPlan().catch(() => {}); go('overview'); openFromHash(); loadBanners(boot);
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); checkNews(); fetchPlan().catch(() => {}); go('overview'); openFromHash(); loadBanners(boot); bootAt = Date.now(); setTimeout(prefetch, 1200);
       }
 
       /* เปิดหน้าตาม #ชื่อหน้า ที่ส่งมาจาก equip.html */
@@ -1308,7 +1339,7 @@
       async function loadNews() {
         const box = $('newsList'), saved = cacheGet('news'), t = S.token;
         if (saved) renderNews(saved);
-        else if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
+        else if (!box.children.length) box.innerHTML = '<div class="loading"></div>';
         try {
           const list = await (saved ? runRaw : run)('myNews', t);
           if (S.token !== t) return;
@@ -1320,7 +1351,15 @@
         if (S.token === t) { RP = p; cachePut('rp', p); }
         return p;
       }
-      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
+      /* เมนูล่างแบบแอป: จำหน้าย่อยและตำแหน่งเลื่อนของแต่ละแท็บ · กดแท็บเดิมซ้ำ = เลื่อนขึ้นบนสุด */
+      document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => {
+        const g = b.dataset.group;
+        if (g === groupOf(S.page)) return window.scrollTo({top: 0, behavior: 'smooth'});
+        S.scroll = S.scroll || {}; S.lastSub = S.lastSub || {};
+        S.scroll[S.page] = window.scrollY; S.lastSub[groupOf(S.page)] = S.page;
+        const page = S.lastSub[g] || b.dataset.page;
+        go(page); window.scrollTo(0, S.scroll[page] || 0);
+      }));
       $('subnav').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (!b) return; if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); });
 
       function render() {
@@ -1345,8 +1384,7 @@
         $('hero').innerHTML = '<p class="lbl">เงินเดือนสุทธิ · ' + plabel(S.period) + '</p>' +
           (has ? '<p class="val" data-to="' + net + '">' + baht(net) + '</p><div class="chips"><span class="chip">รวมรายได้ ' + baht(sum(cur, 'gross')) + '</span><span class="chip">หัก ' + baht(sum(cur, 'ded')) + '</span></div>'
                : '<p class="val pending">รออัพเดท</p><p class="sub">ยังไม่มีสลิปของเดือนนี้</p>');
-        const hv = $('hero').querySelector('.val[data-to]'); if (hv) countUp(hv, +hv.dataset.to);
-        const mini = (title, val, ico, cls, note, ok) =>
+                const mini = (title, val, ico, cls, note, ok) =>
           '<article class="mini"><div class="mini-ic ' + cls + '"><svg class="icon"><use href="#i-' + ico + '"></use></svg></div><p class="mini-t">' + title + '</p><p class="mini-v' + (ok ? '' : ' pending') + '">' + (ok ? val : 'รออัพเดท') + '</p>' + (note ? '<p class="mini-n">' + note + '</p>' : '') + '</article>';
         const pid = S.data.profile.id, av = advOf(cur);
         $('stats').innerHTML =
@@ -1571,23 +1609,36 @@
       }
 
       /* ---------- ข้อมูลของฉัน (ทะเบียนพนักงาน) ---------- */
-      async function loadDocs() {
-        $('docsBox').innerHTML = skPanel(5) + skPanel(3);
-        try {
-          const r = await run('myProfile', S.token);
-          if (!r.found) { $('docsBox').innerHTML = '<article class="card panel"><div class="empty"><b>ไม่พบข้อมูล</b><span>ยังไม่พบข้อมูลของคุณในทะเบียนพนักงาน กรุณาติดต่อแอดมิน</span></div></article>'; return; }
+      function renderDocs(r) {
+        if (!r.found) { $('docsBox').innerHTML = '<article class="card panel"><div class="empty"><b>ไม่พบข้อมูล</b><span>ยังไม่พบข้อมูลของคุณในทะเบียนพนักงาน กรุณาติดต่อแอดมิน</span></div></article>'; return; }
           $('docsBox').innerHTML = '<div class="panel-head" style="margin:0 2px 12px"><h2>ข้อมูลส่วนตัว</h2><p class="panel-sub">' + esc(r.type) + ' · หากข้อมูลไม่ถูกต้องกรุณาแจ้งแอดมิน</p></div>' +
             r.sections.map((sec) => '<article class="card panel"><p class="sec-title" style="margin-top:0">' + esc(sec.title) + '</p><div class="rows">' + sec.rows.map((x) => '<div class="row"><span style="color:var(--muted)">' + esc(x.label) + '</span><span style="max-width:62%;word-break:break-word">' + esc(x.kind === 'date' ? thDate(x.value) : x.value) + '</span></div>').join('') + '</div></article>').join('');
-        } catch (err) { $('docsBox').innerHTML = '<article class="card panel"><div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div></article>'; }
+      }
+      async function loadDocs() {
+        const t = S.token, sig = JSON.stringify(S.docs);
+        if (S.docs) renderDocs(S.docs); else $('docsBox').innerHTML = skPanel(5) + skPanel(3);
+        try {
+          const r = await run('myProfile', t); if (S.token !== t) return;
+          S.docs = r; if (JSON.stringify(r) !== sig) renderDocs(r);
+        } catch (err) { if (S.token && !S.docs) $('docsBox').innerHTML = '<article class="card panel"><div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div></article>'; }
       }
 
       /* ---------- แจ้งเบิกเงินล่วงหน้า (ของตัวเองเท่านั้น: หน่วยงาน/รหัส/ชื่อมาจากบัญชีฝั่งเซิร์ฟเวอร์) ---------- */
       const RTAG = {'กำลังบันทึก': 'wait', 'รอพิจารณา': 'wait', 'อนุมัติ': 'ok', 'ไม่อนุมัติ': 'no', 'ยกเลิก': 'off'};
       function thDT(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/); return m ? (+m[3]) + ' ' + TH_S[+m[2] - 1] + ' ' + (+m[1] + 543) + ' ' + m[4] : ''; }
       function thDShort(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (+m[3]) + ' ' + TH_S[+m[2] - 1] + ' ' + String(+m[1] + 543).slice(2) : ''; }
-      async function loadRequest() {
-        try { renderRequest(await run('myAdvances', S.token)); }
-        catch (err) { $('reqBox').innerHTML = '<article class="card panel"><div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div></article>'; }
+      /* force = วาดใหม่เสมอ (หลังส่ง/ยกเลิกคำขอ) · ปกติ: โชว์ของที่จำไว้ทันที แล้วอัปเดตเฉพาะเมื่อข้อมูลเปลี่ยนและผู้ใช้ยังไม่ได้กรอกอะไร */
+      let reqSig = '';
+      function drawRequest(r) { reqSig = JSON.stringify(r); renderRequest(r); }
+      async function loadRequest(force) {
+        const t = S.token, shown = () => !!$('rpOpen') && $('reqBox').contains($('rpOpen'));
+        if (!force && S.req && (!shown() || reqSig !== JSON.stringify(S.req))) drawRequest(S.req);
+        try {
+          const r = await run('myAdvances', t); if (S.token !== t) return;
+          S.req = r;
+          const typing = ($('reqAmt') && $('reqAmt').value) || $('reqBox').querySelector('[data-prev]:not([hidden])');
+          if (force || !shown() || (JSON.stringify(r) !== reqSig && !typing)) drawRequest(r);
+        } catch (err) { if (S.token && !shown()) $('reqBox').innerHTML = '<article class="card panel"><div class="empty"><b>โหลดไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div></article>'; }
       }
       function rkLabel(k) { const m = String(k || '').split('_'); return m.length === 2 && m[0] ? thDate(m[0]) + ' – ' + thDate(m[1]) : '-'; }
       function rqItem(x) {
@@ -1646,8 +1697,8 @@ function unitPicker(units, current, save) {
           if (S.token !== tk || !unitShown(S.page)) return;
           unitPicker(S.units, S.data.profile.site || '', async (pick) => {
             const res = await run('setMySite', tk, pick); if (S.token !== tk) return;
-            S.data.profile.site = res.site; ssDel('csg_boot'); ssDel('eq_data'); syncUnit();
-            showToast('บันทึกหน่วยงานแล้ว'); if (S.page === 'request') loadRequest();
+            S.data.profile.site = res.site; dropBoot(); ssDel('eq_data'); S.req = null; syncUnit();
+            showToast('บันทึกหน่วยงานแล้ว'); if (S.page === 'request') loadRequest(true);
           });
         } catch (e) { showToast(msg(e)); }
         finally { b.disabled = false; if (S.data) syncUnit(); }
@@ -1740,7 +1791,7 @@ function unitPicker(units, current, save) {
             const rk = await run('submitAdvance', S.token, $('reqAmt').value);
             let note = 'รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)';
             for (const k of Object.keys(pics)) { try { await run('uploadSlip', S.token, rk, pics[k].image, pics[k].thumb, k); } catch (err) { note = 'รับคำขอแล้ว แต่แนบรูปไม่ครบ กรุณาแนบอีกครั้ง'; } }
-            showToast(note); await loadRequest();
+            showToast(note); await loadRequest(true);
             /* ชวนเปิดพุชตรงนี้ เพื่อให้ได้รับผลอนุมัติ */
             if (OS && pushSupported() && !pushOn() && Notification.permission !== 'denied' && await ask('รับแจ้งเตือนผลอนุมัติ?', '<p class="center">เปิดการแจ้งเตือนเพื่อรู้ผลคำขอเบิกทันที</p>', 'เปิดแจ้งเตือน')) $('pushBtn').click();
           } catch (err) { showToast(msg(err)); done(); }
@@ -1748,7 +1799,7 @@ function unitPicker(units, current, save) {
         $('reqBox').querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', async () => {
           if (!(await ask('ยกเลิกคำขอเบิก', '<p class="center">ต้องการยกเลิกคำขอนี้ใช่หรือไม่?</p>', 'ยกเลิกคำขอ', {kind: 'warn', danger: true}))) return;
           b.disabled = true;
-          try { await run('cancelAdvance', S.token, b.dataset.c); showToast('ยกเลิกแล้ว'); loadRequest(); } catch (err) { showToast(msg(err)); b.disabled = false; }
+          try { await run('cancelAdvance', S.token, b.dataset.c); showToast('ยกเลิกแล้ว'); loadRequest(true); } catch (err) { showToast(msg(err)); b.disabled = false; }
         }));
       }
 
@@ -1766,9 +1817,9 @@ function unitPicker(units, current, save) {
           '</div><p class="panel-sub" style="margin-top:12px">อุปกรณ์ = เบราว์เซอร์/โปรไฟล์ที่ล็อกอิน (เช่น Chrome กับเบราว์เซอร์ในแอป LINE นับเป็นคนละเครื่อง) · หากไม่รู้จักอุปกรณ์ใด ให้ออกจากระบบแล้วเปลี่ยนรหัสผ่าน</p></article>';
       }
       async function loadDevices() {
-        $('devBox').innerHTML = skPanel(3);
+        if (S.dev) renderDevices(S.dev); else $('devBox').innerHTML = skPanel(3);
         try {
-          const r = await run('myDevices', S.token); S.sec = r.alerts || []; if (S.page === 'devices') renderDevices(r);
+          const r = await run('myDevices', S.token); S.dev = r; S.sec = r.alerts || []; if (S.page === 'devices') renderDevices(r);
           S.notifs = withSec(S.notifs); renderNotify();
         } catch (err) { if (S.token) $('devBox').innerHTML = '<div class="empty"><b>โหลดข้อมูลไม่สำเร็จ</b><span>' + esc(msg(err)) + '</span></div>'; }
       }
@@ -2099,7 +2150,8 @@ function unitPicker(units, current, save) {
         const init = readLineReturn();
         if (!(init.code && init.state) && shouldGoDept()) { location.replace('dept.html'); return; }   /* ใช้บัญชีหน่วยงานล่าสุด → ไปหน้าหน่วยงานเลย ไม่ต้องเลือกซ้ำ */
         showLoginStep();
-        const ok = await restore();
+        const restoring = restore(); document.documentElement.classList.remove('has-sess');   /* restore() ซ่อนหน้าล็อกอินเองก่อน await แรก */
+        const ok = await restoring;
         if (init.code && init.state) return handleLineReturn(init, ok);
         if (!ok && inLine && !IN_GAS && !ssGet('csg_noauto')) startLine('login');   /* เปิดจากเมนู LINE → พาไปล็อกอิน LINE อัตโนมัติ */
       })();
