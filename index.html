@@ -1234,23 +1234,26 @@
           return '<div class="tl-i ' + n.k + '"><span class="tl-dot"></span><div class="tl-c"><b>' + esc(n.h.name) + '</b><small>วัน' + TH_D[x.getDay()] + 'ที่ ' + thDate(n.h.date) + '</small><em>' + holWhen(n.h.date, H.td) + '</em></div></div>';
         }).join('') + '</div><div class="tl-hint">แตะเพื่อดูวันหยุดทั้งปี ›</div>';
       }
-      function openHolidays() {
-        const H = holData(), y = +H.td.slice(0, 4);
+      function openHolidays(pick) {
+        const H = holData(), now = +H.td.slice(0, 4), y = typeof pick === 'number' ? pick : now;
         let list = H.year || (H.past ? [H.past] : []).concat(H.up);   // เซิร์ฟเวอร์รุ่นเก่าไม่ส่งรายการทั้งปี → ใช้เท่าที่มี
+        const years = [...new Set([now, now + 1].concat(list.map((h) => +String(h.date).slice(0, 4)).filter((n) => n > now)))].sort((a, b) => a - b);
+        const tabs = '<div class="rp-years">' + years.map((n) => '<button type="button" class="rp-y' + (n === y ? ' on' : '') + '" data-hly="' + n + '">ปี ' + (n + 543) + '</button>').join('') + '</div>';
         list = list.filter((h) => +String(h.date).slice(0, 4) === y).sort((a, b) => a.date.localeCompare(b.date));
-        const nextIdx = list.findIndex((h) => h.date >= H.td);
+        const nextIdx = H.up.length ? list.findIndex((h) => h.date === H.up[0].date) : -1;   // ป้าย "ถัดไป" มีได้ปีเดียว
         let html = '', mon = -1;
         list.forEach((h, i) => {
-          const x = new Date(h.date + 'T00:00:00'), isPast = nextIdx < 0 || i < nextIdx;
+          const x = new Date(h.date + 'T00:00:00'), isPast = h.date < H.td;
           if (x.getMonth() !== mon) { mon = x.getMonth(); html += '<div class="hl-m">' + TH_M[mon] + '</div>'; }
           html += '<div class="hl-r ' + (isPast ? 'past' : i === nextIdx ? 'next' : '') + '"><div class="hl-d"><b>' + x.getDate() + '</b><span>' + TH_S[mon] + '</span></div>' +
             '<div class="hl-n"><b>' + esc(h.name) + '</b><small>วัน' + TH_D[x.getDay()] + ' · ' + holWhen(h.date, H.td) + '</small></div>' + (i === nextIdx ? '<span class="hl-tag">ถัดไป</span>' : '') + '</div>';
         });
         modal({kind: 'cal', title: 'วันหยุดประจำปี ' + (y + 543),
-          html: list.length ? html + '<p class="hint" style="margin-top:12px">ทั้งหมด ' + list.length + ' วัน</p>' : '<p class="center">ยังไม่มีข้อมูลวันหยุดของปีนี้</p>',
+          html: tabs + (list.length ? html + '<p class="hint" style="margin-top:12px">ทั้งหมด ' + list.length + ' วัน</p>' : '<p class="center">ยังไม่มีข้อมูลวันหยุดของปี ' + (y + 543) + '</p>'),
           actions: [{label: 'ปิด', value: true, primary: true}]});
       }
-      $('holidayCard').addEventListener('click', openHolidays);
+      $('holidayCard').addEventListener('click', () => openHolidays());
+      document.addEventListener('click', (e) => { const b = e.target.closest('[data-hly]'); if (b) openHolidays(Number(b.dataset.hly)); });
       $('holidayCard').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openHolidays(); } });
 
       /* ---------- navigation ---------- */
