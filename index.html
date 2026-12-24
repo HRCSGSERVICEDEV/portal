@@ -10,11 +10,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <title>CSG Employee Portal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://script.google.com" crossorigin />
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+<link rel="prefetch" href="equip.html" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
+      rel="stylesheet" media="print" onload="this.media='all'"
     />
     <style>
       :root {
@@ -978,9 +981,9 @@
       let RP = null;
       async function openRoundPlan() {
         const b = $('rpOpen'); b.disabled = true;
-        try { if (!RP) RP = await run('myRoundPlan', S.token); } catch (err) { showToast(msg(err)); b.disabled = false; return; }
+        try { if (!RP) RP = cacheGet('rp'); if (RP) fetchPlan().catch(() => {}); else await fetchPlan(); } catch (err) { showToast(msg(err)); b.disabled = false; return; }
         b.disabled = false;
-        const td = RP.today; let yi = -1;   // เปิดที่ปีของรอบที่เปิดอยู่/รอบถัดไป ถ้าไม่มีให้เปิดปีล่าสุด
+        const td = RP.today = ymdOf(new Date()); let yi = -1;   // เปิดที่ปีของรอบที่เปิดอยู่/รอบถัดไป ถ้าไม่มีให้เปิดปีล่าสุด
         RP.years.some((y, i) => y.rounds.some((r) => (r.closeDate >= td) && (yi = i, true)));
         showRoundPlan(yi >= 0 ? yi : RP.years.length - 1);
       }
@@ -1071,7 +1074,7 @@
       /* ---------- auth ---------- */
       function toLogin(reason) {
         try { Ann.close(); } catch (e) {}
-        S.token = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; S.units = null; closeUnitPicker(); paintUnit(false); ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
+        S.token = ''; RP = null; ['csg_c_news', 'csg_c_rp'].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} }); $('newsList').innerHTML = ''; S.data = null; S.book = null; S.extra = null; S.role = ''; S.notifs = null; S.sec = []; S.units = null; closeUnitPicker(); paintUnit(false); ['csg_boot', 'eq_data', 'eq_cart', 'csg_unread'].forEach(ssDel); seenMem = null; pushLogout(); clearSess(); clearInterval(notifyTimer);
         $('noticeDot').hidden = true;
         closePops();
         $('adminLink').hidden = true;
@@ -1176,7 +1179,7 @@
         $('sbName').textContent = p.name || '-';
         $('sbSite').textContent = [p.id, p.site || p.position].filter(Boolean).join(' · ');
         if (S.role === 'admin') run('pageUrls').then((u) => { if (u.admin) { $('adminLink').href = u.admin; $('adminLink').hidden = false; } }).catch(() => {});
-        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); checkNews(); go('overview'); openFromHash(); loadBanners(boot);
+        seenMem = null; buildMonths(); refreshLineBtn(); updateSoon(); initPush(); refreshInstallBtn(); loadNotify(); loadSec(); startNotifyPoll(); checkNews(); fetchPlan().catch(() => {}); go('overview'); openFromHash(); loadBanners(boot);
       }
 
       /* เปิดหน้าตาม #ชื่อหน้า ที่ส่งมาจาก equip.html */
@@ -1282,16 +1285,32 @@
         } catch (e) { delete el.dataset.busy; el.textContent = 'โหลดรูปไม่สำเร็จ ปิดแล้วเปิดหัวข้อนี้อีกครั้ง'; }
       }
       $('newsList').addEventListener('toggle', (e) => newsImage(e.target), true);
-      async function loadNews() {
-        const box = $('newsList'), open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
-        if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
-        try {
-          const list = await run('myNews', S.token);
-          markNewsSeen(list);
-          setTimeout(() => box.querySelectorAll('details[open]').forEach(newsImage), 0);
-          box.innerHTML = list.length ? list.map((n) => '<details class="news" data-id="' + esc(n.id) + '"' + (open.has(n.id) ? ' open' : '') + '><summary><span>' + (n.pinned ? '<b class="pin">ปักหมุด</b> ' : '') + esc(n.title) +
+      /* ข้อมูลทั่วไป (ประกาศ ตารางรอบ) จำไว้ในเครื่องเพื่อแสดงทันที · ไม่เก็บข้อมูลเงินหรือข้อมูลส่วนตัว */
+      const cacheGet = (k) => { try { return JSON.parse(localStorage.getItem('csg_c_' + k)); } catch (e) { return null; } };
+      const cachePut = (k, v) => { try { localStorage.setItem('csg_c_' + k, JSON.stringify(v)); } catch (e) {} };
+      function renderNews(list) {
+        const box = $('newsList'), sig = JSON.stringify(list);
+        if (box.dataset.sig === sig && box.children.length) return;   // ไม่เปลี่ยน ไม่ต้องวาดใหม่ (รูปไม่โหลดซ้ำ)
+        box.dataset.sig = sig;
+        const open = new Set([...box.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+        setTimeout(() => box.querySelectorAll('details[open]').forEach(newsImage), 0);
+        box.innerHTML = list.length ? list.map((n) => '<details class="news" data-id="' + esc(n.id) + '"' + (open.has(n.id) ? ' open' : '') + '><summary><span>' + (n.pinned ? '<b class="pin">ปักหมุด</b> ' : '') + esc(n.title) +
             '<small>' + Number(n.date.slice(8)) + ' ' + TH_S[n.date.slice(5, 7) - 1] + ' ' + (Number(n.date.slice(0, 4)) + 543) + '</small></span></summary><p>' + esc(n.body || (n.hasImage ? '' : 'ไม่มีรายละเอียดเพิ่มเติม')) + '</p>' + (n.hasImage ? '<div class="news-img">กำลังโหลดรูป…</div>' : '') + '</details>').join('') : '<p class="news-msg">ยังไม่มีประกาศ</p>';
-        } catch (e) { box.innerHTML = '<p class="news-msg">โหลดประกาศไม่สำเร็จ กดแท็บประกาศอีกครั้งเพื่อลองใหม่</p>'; }
+      }
+      async function loadNews() {
+        const box = $('newsList'), saved = cacheGet('news'), t = S.token;
+        if (saved) renderNews(saved);
+        else if (!box.children.length) box.innerHTML = '<p class="news-msg">กำลังโหลดประกาศ…</p>';
+        try {
+          const list = await (saved ? runRaw : run)('myNews', t);
+          if (S.token !== t) return;
+          cachePut('news', list); markNewsSeen(list); renderNews(list);
+        } catch (e) { if (!saved) box.innerHTML = '<p class="news-msg">โหลดประกาศไม่สำเร็จ กดแท็บประกาศอีกครั้งเพื่อลองใหม่</p>'; }
+      }
+      async function fetchPlan() {
+        const t = S.token, p = await runRaw('myRoundPlan', t);
+        if (S.token === t) { RP = p; cachePut('rp', p); }
+        return p;
       }
       document.querySelectorAll('.bn').forEach((b) => b.addEventListener('click', () => go(b.dataset.page)));
       $('subnav').addEventListener('click', (e) => { const b = e.target.closest('.sb'); if (!b) return; if (b.dataset.href) location.href = b.dataset.href; else go(b.dataset.page); });
@@ -1761,6 +1780,7 @@ function unitPicker(units, current, save) {
         if (S.page === 'news') return loadNews();
         try {
           const k = newsKey(), list = await runRaw('myNews', S.token);
+          if (S.token) cachePut('news', list);
           let seen = newsSeen[k]; try { seen = seen || JSON.parse(localStorage.getItem(k)); } catch (e) {}
           newsDot(list.some((n) => !(seen || []).includes(n.id)));
         } catch (e) {}
@@ -1814,6 +1834,11 @@ function unitPicker(units, current, save) {
       /* ---------- Web Push (OneSignal) — ตั้งค่า App ID ฝั่งเซิร์ฟเวอร์ (Script Properties) แล้วระบบจะส่งมาให้เอง ---------- */
       const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+      // ลงทะเบียนตัวเก็บหน้าเว็บ (ไฟล์เดียวกับแจ้งเตือน) · ถ้า OneSignal ลงทะเบียนไว้แล้วไม่ต้องทำซ้ำ
+      if (!IN_GAS && 'serviceWorker' in navigator) {
+        const dir = location.pathname.replace(/[^/]*$/, '');
+        navigator.serviceWorker.getRegistration(dir).then((r) => r || navigator.serviceWorker.register(dir + 'OneSignalSDKWorker.js', {scope: dir})).catch(() => {});
+      }
       const pushSupported = () => !IN_GAS && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
       let OS = null, osLoading = false, osErr = '';
       function initPush() {
