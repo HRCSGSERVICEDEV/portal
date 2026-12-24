@@ -588,11 +588,14 @@
 .bn.has-new{position:relative}
 .bn.has-new::after{content:"";position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#dc2626}
 .news-msg{padding:32px 16px;text-align:center;color:#64748b}
-.slip-btns{display:flex;gap:10px;width:100%;margin:8px 0}
-.slip-btns label{position:relative;flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:8px;border:2px solid #ea580c;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;background:#fff;color:#c2410c}
-.slip-btns label.cam{background:#ea580c;color:#fff;box-shadow:0 4px 12px rgba(234,88,12,.35)}
+.slip-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;width:100%;margin:10px 0;padding:10px;border:1.5px dashed #9cc7ba;border-radius:18px;background:var(--green-soft)}
+.slip-btns label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--navy);font-size:14px;font-weight:600;text-align:center;cursor:pointer;transition:transform .15s}
+.slip-btns label.cam{border-color:var(--navy);background:linear-gradient(140deg,var(--navy-2),var(--navy));color:#fff;box-shadow:0 6px 16px rgba(23,36,58,.22)}
+.slip-btns label:active{transform:scale(.97)}
+.slip-btns svg{width:26px;height:26px;fill:none;stroke:var(--green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.slip-btns .cam svg{stroke:#fff}
 .slip-btns input{position:absolute;width:1px;height:1px;opacity:0}
-.slip-btns label:focus-within{outline:3px solid #1d4ed8;outline-offset:2px}
+.slip-btns label:focus-within{outline:3px solid var(--green);outline-offset:2px}
 </style>
     <link rel="prefetch" href="equip.html" />
   </head>
@@ -1649,8 +1652,8 @@ function unitPicker(units, current, save) {
         } catch (e) { showToast(msg(e)); }
         finally { b.disabled = false; if (S.data) syncUnit(); }
       });
-      const slipBtns = (attr) => '<div class="slip-btns"><label class="cam">📷 ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
-        '<label>🖼️ เลือกจากคลังภาพ<input type="file" accept="image/*" ' + attr + ' /></label></div>';
+      const slipBtns = (attr) => '<div class="slip-btns"><label class="cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ถ่ายรูปใบค่าแรง<input type="file" accept="image/*" capture="environment" ' + attr + ' /></label>' +
+        '<label><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>เลือกจากอัลบั้ม<input type="file" accept="image/*" ' + attr + ' /></label></div>';
       function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
         return new Promise((ok, no) => {
           const url = URL.createObjectURL(file), im = new Image();
