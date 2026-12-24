@@ -787,7 +787,7 @@
       function isExpired(m) { return String(m).indexOf('เซสชันหมดอายุ') >= 0; }
       /* ---------- ตัวช่วยโหลด: แถบบนสุด (ขึ้นเมื่อรอเกิน 0.2 วิ) + ข้อความปลอบใจเมื่อรอนาน (4 วิ) + ปุ่มลองใหม่ (10 วิ เฉพาะงานอ่านข้อมูล) ---------- */
       const QUIET = {myBanners: 1, myBannerImage: 1, deptNotifications: 1, myDevices: 1, pageUrls: 1, logout: 1};   /* งานเบื้องหลัง: ไม่ขึ้นแถบ */
-      const READS = {myBanners: 1, myBannerImage: 1, deptBootstrap: 1, deptAdvances: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
+      const READS = {deptSlips: 1, myBanners: 1, myBannerImage: 1, deptBootstrap: 1, deptAdvances: 1, myRoundPlan: 1};   /* อ่านอย่างเดียว → ลองใหม่ได้ปลอดภัย (งานบันทึก/ล็อกอินไม่ให้ลองซ้ำ) */
       const Prog = (() => {
         const box = $('topProg'), bar = box.firstElementChild, note = $('slowNote'), txt = $('slowTxt'), btn = $('slowRetry');
         let n = 0, reads = 0, w = 0, on = false, longOn = false, tShow, tTrick, tSlow, tLong, tHide, tReset;
@@ -1104,8 +1104,40 @@
       }
       function rowHtml(r, i) {
         return '<div class="sel-item" data-i="' + i + '"><div class="si-main"><b>' + esc(r.name) + '</b><small>' + esc(r.id) + (r.position ? ' · ' + esc(r.position) : '') + '</small></div>' +
+          '<label style="cursor:pointer;font-size:12px;text-align:center;color:' + (r.pic ? '#15803d' : '#c2410c') + '">' + (r.pic ? '<img src="' + r.pic.thumb + '" alt="ใบค่าแรง" style="display:block;max-width:48px;max-height:48px;margin:auto;border-radius:6px" />✓ แนบแล้ว' : '<span style="font-size:22px">📷</span><br>แนบใบ') +
+          '<input type="file" accept="image/*" data-pic="' + i + '" hidden /></label>' +
           '<div class="si-right"><span class="si-amt">' + baht(num(r.amount)) + '</span><span class="si-act"><button type="button" class="ed-btn" data-edit="' + i + '">แก้ยอด</button><button type="button" class="x-btn" data-del="' + i + '">ลบ</button></span></div></div>';
       }
+      function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
+        return new Promise((ok, no) => {
+          const url = URL.createObjectURL(file), im = new Image();
+          im.onload = () => {
+            const draw = (max, q) => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
+            ok({image: draw(1600, .82), thumb: draw(120, .7)}); URL.revokeObjectURL(url);
+          };
+          im.onerror = () => { URL.revokeObjectURL(url); no(new Error('เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น')); };
+          im.src = url;
+        });
+      }
+      /* คำขอที่ส่งแล้วและยังรอพิจารณา: บอกว่าใครยังขาดใบ และแนบภายหลังได้ */
+      async function loadSlips() {
+        let list; try { list = await run('deptSlips', S.token); } catch (e) { return; }
+        const box = $('slipList'); if (!box) return;
+        const miss = list.filter((x) => !x.has);
+        box.innerHTML = !list.length ? '' : '<div class="notice" style="margin-top:14px"><b>ใบค่าแรง · ' + (miss.length ? 'ยังขาด ' + miss.length + ' คน' : 'แนบครบแล้ว') + '</b>' +
+          list.map((x) => '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px"><span>' + esc(x.name) + ' <small>' + esc(x.id) + '</small><br><small style="color:' + (x.has ? '#15803d">✓ แนบแล้ว' : '#c2410c">⚠ ยังไม่แนบ') + '</small></span>' +
+            (x.thumb ? '<img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" style="max-width:48px;max-height:48px;border-radius:6px" />' : '') +
+            '<label style="cursor:pointer;margin-left:auto">📷 ' + (x.has ? 'เปลี่ยน' : 'แนบใบ') + '<input type="file" accept="image/*" data-late="' + esc(x.id) + '" data-rk="' + esc(x.rk) + '" hidden /></label></div>').join('') + '</div>';
+      }
+      $('reqBox').addEventListener('change', async (e) => {
+        const t = e.target; if (!t.matches('input[type=file]') || !t.files[0]) return;
+        try {
+          const p = await slipRead(t.files[0]);
+          if (t.dataset.pic !== undefined) { const r = S.rows[+t.dataset.pic]; if (r) { r.pic = p; drawRows(); } return; }
+          showToast('กำลังอัปโหลดรูป…');
+          await run('deptUploadSlip', S.token, t.dataset.late, t.dataset.rk, p.image, p.thumb); showToast('แนบใบค่าแรงแล้ว'); await loadSlips();
+        } catch (err) { showToast(msg(err)); t.value = ''; }
+      });
       function drawRows() {
         $('rowsBox').innerHTML = S.rows.length ? S.rows.map(rowHtml).join('') : '<div class="sel-empty"><b>ยังไม่มีพนักงานในรายการ</b>กด “+ เพิ่มพนักงาน” แล้วพิมพ์รหัสพนักงาน</div>';
         updateTotal();
@@ -1123,7 +1155,8 @@
             '<div id="rowsBox"></div><div class="add-bar"><button type="button" class="btn add-emp" id="addBtn">+ เพิ่มพนักงาน</button></div>' +
             '<div class="total-bar" id="totalBar"></div><button type="button" class="primary-btn" id="reqSubmit" style="margin-top:14px">ส่งคำขอ</button></article>';
         } else h += '<div class="notice">' + (a.info.status === 'upcoming' ? 'ยังไม่ถึงรอบเปิดรับ — กลับมาแจ้งเบิกได้เมื่อเปิดรับ' : 'ขณะนี้ไม่มีรอบเบิกที่เปิดรับ') + '</div>';
-        $('reqBox').innerHTML = h;
+        $('reqBox').innerHTML = h + '<div id="slipList"></div>';
+        loadSlips();
         $('rpOpen').addEventListener('click', openRoundPlan);
         if (a.canRequest) drawRows();
       }
@@ -1291,12 +1324,20 @@
         if (!rows.length) return showToast('กรุณาเพิ่มพนักงานอย่างน้อย 1 คน');
         const total = rows.reduce((s, r) => s + num(r.amount), 0);
         const names = '<div class="sum-names">' + rows.map((r) => '<div><span>' + esc(r.name) + '<small>' + esc(r.id) + '</small></span><b>' + baht(num(r.amount)) + '</b></div>').join('') + '</div>';
-        if (!(await ask('ยืนยันการแจ้งเบิก', sumRows([['หน่วยงาน', esc(S.adv.name)], ['จำนวนพนักงาน', rows.length + ' คน'], ['ยอดรวม', baht(total)]]) + names + '<p class="hint">ส่งแล้วแก้ไขยอดไม่ได้ (ยกเลิกคำขอที่ยังรอพิจารณาได้ที่แท็บเงินเบิก) · ระบบจะจำรายชื่อไว้ให้เลือกครั้งต่อไป</p>', 'ส่งคำขอ'))) return;
+        const miss = rows.filter((r) => !r.pic);
+        const warn = miss.length ? '<p class="hint" style="color:#c2410c">ยังไม่แนบใบค่าแรง ' + miss.length + ' คน: ' + miss.map((r) => esc(r.name)).join(', ') + '<br>ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>' : '<p class="hint">แนบใบค่าแรงครบทุกคน</p>';
+        if (!(await ask('ยืนยันการแจ้งเบิก', warn + sumRows([['หน่วยงาน', esc(S.adv.name)], ['จำนวนพนักงาน', rows.length + ' คน'], ['ยอดรวม', baht(total)]]) + names + '<p class="hint">ส่งแล้วแก้ไขยอดไม่ได้ (ยกเลิกคำขอที่ยังรอพิจารณาได้ที่แท็บเงินเบิก) · ระบบจะจำรายชื่อไว้ให้เลือกครั้งต่อไป</p>', 'ส่งคำขอ'))) return;
         const done = busy(btn, 'กำลังส่งคำขอ...');
         try {
           const res = await run('deptSubmitAdvance', S.token, rows.map((r) => ({id: r.id.trim(), name: r.name.trim(), position: r.position, amount: r.amount})));
-          S.rows = []; await loadAdv();
-          const sk = res.skipped || [];
+        const sk = res.skipped || [], skip = sk.map((x) => x.id), pics = rows.filter((r) => r.pic && !skip.includes(r.id.trim().toUpperCase()));
+        let failed = 0;
+        for (let i = 0; i < pics.length; i++) {
+          showToast('กำลังอัปโหลดใบค่าแรง ' + (i + 1) + '/' + pics.length);
+          try { await run('deptUploadSlip', S.token, pics[i].id.trim(), res.rk, pics[i].pic.image, pics[i].pic.thumb); } catch (err) { failed++; }
+        }
+        if (failed) showToast('แนบรูปไม่สำเร็จ ' + failed + ' คน กรุณาแนบอีกครั้งในรายการด้านล่าง');
+        S.rows = []; await loadAdv();
           await modal({kind: sk.length ? 'warn' : 'ok', title: 'รับคำขอแล้ว', html: '<p class="center">ส่งคำขอ ' + res.sent + ' รายการ ระบบกำลังบันทึก (ภายใน 1-2 นาที)</p>' +
             (sk.length ? '<div class="skip-list"><b>ข้าม ' + sk.length + ' รายการ (มีคำขอในรอบนี้แล้ว)</b><br>' + sk.map((s) => esc(s.id) + ' ' + esc(s.name)).join('<br>') + '</div>' : '')});
           go('advance');

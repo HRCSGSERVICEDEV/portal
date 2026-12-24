@@ -1644,6 +1644,36 @@ function unitPicker(units, current, save) {
         } catch (e) { showToast(msg(e)); }
         finally { b.disabled = false; if (S.data) syncUnit(); }
       });
+      function slipRead(file) {   // ย่อรูป: ภาพเต็มด้านยาว 1600px + รูปย่อ 120px
+        return new Promise((ok, no) => {
+          const url = URL.createObjectURL(file), im = new Image();
+          im.onload = () => {
+            const draw = (max, q) => { const k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv.toDataURL('image/jpeg', q); };
+            ok({image: draw(1600, .82), thumb: draw(120, .7)}); URL.revokeObjectURL(url);
+          };
+          im.onerror = () => { URL.revokeObjectURL(url); no(new Error('เปิดรูปนี้ไม่ได้ กรุณาเลือกรูปอื่น')); };
+          im.src = url;
+        });
+      }
+      async function loadSlips() {
+        let list; try { list = await runRaw('mySlips', S.token); } catch (e) { return; }
+        const box = $('slipList'); if (!box) return;
+        box.innerHTML = list.map((x) => '<div class="notice" style="margin-top:12px" data-rk="' + esc(x.rk) + '"><b>' + (x.has ? '✓ แนบใบค่าแรงแล้ว' : '⚠ ยังไม่ได้แนบใบค่าแรง') + '</b>' +
+          (x.thumb ? '<br><img src="' + esc(x.thumb) + '" alt="ใบค่าแรง" data-view style="margin:6px 0;border-radius:8px;cursor:zoom-in" />' : '') +
+          '<label style="display:block;margin-top:6px">' + (x.has ? 'เปลี่ยนรูป' : 'ถ่ายรูป / เลือกรูป') + ' <input type="file" accept="image/*" /></label></div>').join('');
+        box.onchange = async (e) => {
+          const input = e.target, rk = input.closest('[data-rk]').dataset.rk; if (!input.files[0]) return;
+          input.disabled = true; showToast('กำลังอัปโหลดรูป…');
+          try { const p = await slipRead(input.files[0]); await run('uploadSlip', S.token, rk, p.image, p.thumb); showToast('แนบใบค่าแรงแล้ว'); await loadSlips(); }
+          catch (err) { showToast(msg(err)); input.disabled = false; input.value = ''; }
+        };
+        box.onclick = async (e) => {
+          if (!e.target.matches('[data-view]')) return;
+          try { const src = await run('slipImage', S.token, S.data.profile.id, e.target.closest('[data-rk]').dataset.rk);
+            modal({kind: 'info', title: 'ใบค่าแรง', html: '<img src="' + src + '" alt="ใบค่าแรง" style="max-width:100%" />', actions: [{label: 'ปิด', value: true, primary: true}]}); }
+          catch (err) { showToast(msg(err)); }
+        };
+      }
       function renderRequest(r) {
         S.units = r.units; if (S.data) { S.data.profile.site = r.site || ''; syncUnit(); }
         const i = r.info, rd = i.round;
@@ -1670,18 +1700,33 @@ function unitPicker(units, current, save) {
             '<label class="field"><span>รหัสพนักงาน</span><input value="' + esc(r.id) + '" readonly /></label>' +
             '<label class="field"><span>ชื่อ-นามสกุล</span><input value="' + esc(r.name) + '" readonly /></label>' +
             '<label class="field"><span>จำนวนเงิน (บาท)</span><input id="reqAmt" type="number" inputmode="decimal" min="1" max="' + r.max + '" step="any" required placeholder="เช่น 1000" /></label>' +
+            '<label class="field"><span>ถ่ายรูป / เลือกรูปใบค่าแรง</span><input id="reqSlip" type="file" accept="image/*" /></label><img id="reqPrev" alt="ตัวอย่างใบค่าแรง" hidden style="max-width:100%;max-height:260px;margin-bottom:12px;border-radius:12px" />' +
             '<button class="primary-btn" id="reqBtn">ส่งคำขอ</button></form>';
         } else if (r.done) h += '<div class="notice good">รอบนี้คุณแจ้งเบิกแล้ว ' + baht(r.done.amount) + ' · สถานะ ' + esc(r.done.status) + '</div>';
-        h += '</article><article class="card panel"><h2>ประวัติการแจ้งเบิก</h2><p class="panel-sub">แตะที่รายการเพื่อดูรายละเอียด</p>' +
+        h += '<div id="slipList"></div></article><article class="card panel"><h2>ประวัติการแจ้งเบิก</h2><p class="panel-sub">แตะที่รายการเพื่อดูรายละเอียด</p>' +
           (r.list.length ? '<div class="list">' + r.list.map(rqItem).join('') + '</div>'
           : '<div class="empty"><b>ยังไม่มีรายการ</b><span>เมื่อแจ้งเบิก รายการจะแสดงที่นี่</span></div>') + '</article>';
         $('reqBox').innerHTML = h;
         $('rpOpen').addEventListener('click', openRoundPlan);
         const f = $('reqForm');
+        let pic = null;
+        loadSlips();
+        if (f) $('reqSlip').addEventListener('change', async () => {
+          const file = $('reqSlip').files[0]; pic = null; $('reqPrev').hidden = true; $('reqBtn').disabled = !!file;
+          if (!file) return;
+          try { pic = await slipRead(file); $('reqPrev').src = pic.image; $('reqPrev').hidden = false; } catch (err) { showToast(msg(err)); $('reqSlip').value = ''; }
+          $('reqBtn').disabled = false;
+        });
         if (f) f.addEventListener('submit', async (e) => {
-          e.preventDefault(); const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
+          e.preventDefault();
+          if (!(await ask('ตรวจสอบก่อนส่ง', '<p class="center">' + esc(r.name) + ' (' + esc(r.id) + ')<br><b>' + baht(Number($('reqAmt').value)) + '</b></p>' +
+            (pic ? '<img src="' + pic.image + '" alt="ใบค่าแรง" style="display:block;max-width:100%;max-height:240px;margin:8px auto" />' : '<p class="center" style="color:#c2410c">ยังไม่ได้แนบใบค่าแรง ส่งได้ และแนบภายหลังได้ก่อนแอดมินพิจารณา</p>'), 'ยืนยันส่งคำขอ'))) return;
+          const done = busy($('reqBtn'), 'กำลังส่งคำขอ...');
           try {
-            await run('submitAdvance', S.token, $('reqAmt').value); showToast('รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)'); await loadRequest();
+            const rk = await run('submitAdvance', S.token, $('reqAmt').value);
+            let note = 'รับคำขอแล้ว ระบบกำลังบันทึก (ภายใน 1-2 นาที)';
+            if (pic) { try { await run('uploadSlip', S.token, rk, pic.image, pic.thumb); } catch (err) { note = 'รับคำขอแล้ว แต่แนบรูปไม่สำเร็จ กรุณาแนบอีกครั้ง'; } }
+            showToast(note); await loadRequest();
             /* ชวนเปิดพุชตรงนี้ เพื่อให้ได้รับผลอนุมัติ */
             if (OS && pushSupported() && !pushOn() && Notification.permission !== 'denied' && await ask('รับแจ้งเตือนผลอนุมัติ?', '<p class="center">เปิดการแจ้งเตือนเพื่อรู้ผลคำขอเบิกทันที</p>', 'เปิดแจ้งเตือน')) $('pushBtn').click();
           } catch (err) { showToast(msg(err)); done(); }
