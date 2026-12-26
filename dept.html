@@ -1026,8 +1026,17 @@ button,a,summary,.bnav,.topbar,.seg,.subnav,.chips{-webkit-user-select:none;user
         ['reqBox', 'infoBox', 'devBox'].forEach((id) => ($(id).innerHTML = ''));
         $('advBox').innerHTML = skPanel(4) + skPanel(3);
       }
+      /* แจ้งว่าเปิดจากแอพหรือเบราว์เซอร์ (วันละครั้งต่อบัญชีต่อโหมด) */
+      function reportUsage() {
+        if (IN_GAS || !S.token) return;
+        const app = isStandalone(), key = [new Date().toLocaleDateString('en-CA'), app, S.token.slice(0, 8)].join('|');
+        try { if (localStorage.getItem('csg_use') === key) return; } catch (e) {}
+        run('reportUsage', S.token, devInfo(), app).then(() => { try { localStorage.setItem('csg_use', key); } catch (e) {} }).catch(() => {});
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reportUsage(); });
+
       async function enter(boot) {
-        $('loginWrap').hidden = true; saveSess(); showSkeleton();
+        $('loginWrap').hidden = true; saveSess(); showSkeleton(); reportUsage();
         try { localStorage.setItem('csg_last', 'dept'); } catch (e) {}   /* จำว่าใช้บัญชีหน่วยงานล่าสุด → เปิดแอปใหม่แล้วมาหน้านี้เลย */
         if (!boot) { try { boot = await run('deptBootstrap', S.token); } catch (err) { if (!S.token) return; boot = {err: msg(err)}; } }
         if (!S.token) return;   /* เซสชันหมดอายุระหว่างโหลด: run() พาไปหน้าล็อกอินแล้ว */

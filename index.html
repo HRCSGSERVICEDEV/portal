@@ -1204,8 +1204,17 @@ button,a,summary,.bnav,.topbar,.seg,.subnav,.chips{-webkit-user-select:none;user
           extra: x.status === 'fulfilled' ? x.value : null, work: w.status === 'fulfilled' ? w.value : []};
       }
 
+      /* แจ้งว่าเปิดจากแอพหรือเบราว์เซอร์ (วันละครั้งต่อบัญชีต่อโหมด) */
+      function reportUsage() {
+        if (IN_GAS || !S.token) return;
+        const app = isStandalone(), key = [new Date().toLocaleDateString('en-CA'), app, S.token.slice(0, 8)].join('|');
+        try { if (localStorage.getItem('csg_use') === key) return; } catch (e) {}
+        run('reportUsage', S.token, devInfo(), app).then(() => { try { localStorage.setItem('csg_use', key); } catch (e) {} }).catch(() => {});
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reportUsage(); });
+
       async function enter(boot) {
-        $('loginWrap').hidden = true; saveSess(); lsSet('csg_last', 'user');
+        $('loginWrap').hidden = true; saveSess(); lsSet('csg_last', 'user'); reportUsage();
         S.period = prevPeriod();   /* ข้อมูลเป็นข้อมูลย้อนหลัง 1 เดือน → เริ่มที่เดือนที่แล้วเสมอ */
         showSkeleton();
         if (!boot) { try { boot = await loadBoot(); } catch (err) { boot = {data: null, err: msg(err)}; } }
